@@ -50,7 +50,7 @@ jobs:
           read -r VERSION < "${DIST}/.version"
           echo "version=${VERSION}" | tee --append "${GITHUB_OUTPUT}"
 
-      - name: Get build utilities release version
+      - name: Get build utilities release version ${{ steps.next.outputs.version }}
         if: steps.next.outputs.version != ''
         id: version
         run: |
@@ -123,7 +123,16 @@ jobs:
         env:
           FILE: ${{ steps.nfpm.outputs.file }}
 
-      - name: Create packages
+      - name: List packages
+        if: steps.next.outputs.version != ''
+        id: file
+        run: |
+          cd "${DIST}"
+          LIST=$(find . -type f | sed 's,^./,,' | xargs)
+          echo "list=${LIST}" | tee --append "${GITHUB_OUTPUT}"
+          cd "${old_dir}"
+
+      - name: Create packages ${{ steps.file.outputs.list }}
         if: steps.next.outputs.version != ''
         run: |
           old_dir="$(pwd)"
