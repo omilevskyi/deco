@@ -123,16 +123,16 @@ jobs:
         env:
           FILE: ${{ steps.nfpm.outputs.file }}
 
-      - name: List packages
+      - name: List files
         if: steps.next.outputs.version != ''
-        id: file
+        id: files
         run: |
           cd "${DIST}"
           LIST=$(find . -type f | sed 's,^./,,' | xargs)
           echo "list=${LIST}" | tee --append "${GITHUB_OUTPUT}"
           cd "${old_dir}"
 
-      - name: Create packages ${{ steps.file.outputs.list }}
+      - name: Create packages ${{ steps.files.outputs.list }}
         if: steps.next.outputs.version != ''
         run: |
           old_dir="$(pwd)"
