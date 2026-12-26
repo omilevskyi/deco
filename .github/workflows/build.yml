@@ -75,8 +75,11 @@ jobs:
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         id: file
         run: |
-          LIST=$(yq --raw-output .contents[].src .nfpm.yaml | sed 's,^./,,')
-          echo "list=${LIST}" | tee --append "${GITHUB_OUTPUT}"
+          {
+            echo 'list<<END_OF_LIST'
+            yq --raw-output .contents[].src .nfpm.yaml | sed 's,^./,,'
+            echo 'END_OF_LIST'
+          } | tee --append "${GITHUB_OUTPUT}"
 
       - name: Upload artifact bundle ${{ steps.next.outputs.version_file }} ${{ steps.file.outputs.list }}
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -90,6 +93,7 @@ jobs:
             ${{ steps.next.outputs.version_file }}
             ${{ steps.file.outputs.list }}
           compression-level: 9
+          if-no-files-found: error
           include-hidden-files: true
           overwrite: true
           retention-days: 1
