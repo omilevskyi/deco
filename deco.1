@@ -21,10 +21,10 @@ DECO, or Demos Commander, is a visual interface for the UNIX
 operating system, developed by the motives of the widely known
 Norton Commander.
 .PP
-Control characters are designated below as ^X, which means: 
+Control characters are designated below as ^X, which means:
 CTRL+X. The "~" in file names means "home directory".
 .SH "Functional Keys"
-DECO is adjusted to the type of terminal by means of the 
+DECO is adjusted to the type of terminal by means of the
 termcap terminal description file. While in operation, DECO
 uses 10 functional keys F1-F10. To determine the keys,
 'termcap' descriptors are used:
@@ -39,7 +39,7 @@ insert mode
 .IP "kD"
 delete character
 .PP
-For terminals without an additional keyboard, it is possible to 
+For terminals without an additional keyboard, it is possible to
 enter commands by control characters or <Esc>\ X sequence.
 .PP
 Here is the Commands Table:
@@ -84,7 +84,7 @@ input), F10 calls for an exit from the DECO menu:
 .PP
 Yes (exit), No (no exit), and Shell (run csh) should be selected
 by the arrow keys and the RETURN key (ENTER for IBM PC). If
-Shell is selected, you have to input the exit command in order 
+Shell is selected, you have to input the exit command in order
 to return to DECO.
 .SH "Getting Help"
 .PP
@@ -92,62 +92,62 @@ F1 provides you with a built-in help message. Press F10 to return to
 DECO.
 .SH "Deco Windows and Operation Modes"
 .PP
-Usually, DECO shows two panels (right and left ones), two 
+Usually, DECO shows two panels (right and left ones), two
 directories are displayed there. One of these panels is the
-current one, where all the operations take place (the name of 
-this panel is printed in italics). The second panel is used to 
-point out the place to copy, move or link files, as well as to 
-present information about the current directory (see the ^L 
+current one, where all the operations take place (the name of
+this panel is printed in italics). The second panel is used to
+point out the place to copy, move or link files, as well as to
+present information about the current directory (see the ^L
 command). The TAB command (Tab or ^I key) serves as a fast way
-to select another panel as the current one, the key ^U is used 
+to select another panel as the current one, the key ^U is used
 to swap panels on the screen.
 .PP
-System commands are executed from DECO in the same manner, as 
-from the usual interpreter sh or csh (see below, Running UNIX 
+System commands are executed from DECO in the same manner, as
+from the usual interpreter sh or csh (see below, Running UNIX
 Commands). DECO calls for the csh interpreter to execute
 commands. The single restriction is that SHELL is restarted
 each time, so variable values, aliases, jobs, etc. are not memorized.
-Initially, DECO is set to the screen mode, where panels, status 
-line (in the upper part of the screen, which includes the names 
-of machine, user, terminal and current time), and hint line (in 
+Initially, DECO is set to the screen mode, where panels, status
+line (in the upper part of the screen, which includes the names
+of machine, user, terminal and current time), and hint line (in
 the lower part of the screen) are displayed. In this mode, all
 DECO commands are executed (F1 - F10 and others). After a DECO
 command is over, DECO remains in the command input mode. No
-panels and prompts are displayed in this mode (for faster 
+panels and prompts are displayed in this mode (for faster
 operation). In this mode, only system commands are executed,
-as well as some DECO commands, such as ^B (operation with 
+as well as some DECO commands, such as ^B (operation with
 History commands journal). Once an empty command (Return) is
-entered, DECO returns to the screen mode, and panels are 
+entered, DECO returns to the screen mode, and panels are
 displayed. In some cases, DECO can move to the screen mode
-without highlighting the panels (for example, calling for 
-History from the non-screen mode). During operations with 
-different menus, DECO moves to the menu mode. In this case, 
+without highlighting the panels (for example, calling for
+History from the non-screen mode). During operations with
+different menus, DECO moves to the menu mode. In this case,
 the commands listed in the menu are executed, arrows move the
 cursor along the menu, F10 means always "Cancel the MENU mode".
 .SH "Executing Unix Commands"
 .PP
-DECO is usually set to the screen mode when you can use arrows 
-to travel across the directory and select files, as well as 
+DECO is usually set to the screen mode when you can use arrows
+to travel across the directory and select files, as well as
 form a command line by entering characters. You can add the
-names of the current and selected files to the end of the 
+names of the current and selected files to the end of the
 command line by the LineFeed or ^J commands. Using ^E and ^X
-commands, it is possible to move along the History, i.e. to 
+commands, it is possible to move along the History, i.e. to
 "recall" previously executed commands. To erase the command
 line, use the ^Y command.
 .PP
-System commands executed are memorized in the History. You can 
+System commands executed are memorized in the History. You can
 call for History from the DECO main menu, as well as by the ^B
 command. In History, arrows move the cursor along the
 commands, the ^J command serves to insert the current file
-name into the command line, Return - to insert the current file 
+name into the command line, Return - to insert the current file
 name and execute the command.
 .PP
-The EDIT mode serves to correct the command line. This mode is 
+The EDIT mode serves to correct the command line. This mode is
 characterized by the fact that a directory name is not
-italicized in DECO panels. The ^P command turns this mode on 
-and off. In EDIT, arrows move the cursor along the command line 
-and across History. Commands Del or ^G delete characters under 
-the cursor. 
+italicized in DECO panels. The ^P command turns this mode on
+and off. In EDIT, arrows move the cursor along the command line
+and across History. Commands Del or ^G delete characters under
+the cursor.
 .PP
 Command ^V serves for quoting non-printable characters.
 Next symbol, following this command, will be inserted into command line.
@@ -178,7 +178,7 @@ inaccessible symbolic link
 named socket
 .SH "Handling Selected Files"
 .PP
-Selected files are used to set filenames for commands. Only 
+Selected files are used to set filenames for commands. Only
 regular files can be selected. To select the files (and to cancel
 the selection), the following commands can be used:
 .IP "Ins or ^T"
@@ -188,15 +188,15 @@ Select group of files according to the pattern
 .IP "-"
 Unselect group of files according to the pattern
 .PP
-If there are no selected files, the current file is used in the 
+If there are no selected files, the current file is used in the
 command.
 .SH "Entering Menu"
 .PP
-F9 brings you to the MENU mode. To execute the command, select 
-the desired command and press Return. 
+F9 brings you to the MENU mode. To execute the command, select
+the desired command and press Return.
 .PP
 The menu's structure is given below. Many commands can be
-called for without panel mode, the corresponding keys are  
+called for without panel mode, the corresponding keys are
 given in the right column:
 .ES
  Left /
@@ -269,7 +269,7 @@ given in the right column:
 Commands from the menu are described in detail below.
 .SH "Customizing Panels"
 .PP
-LEFT and RIGHT sections are used to alter states of the left 
+LEFT and RIGHT sections are used to alter states of the left
 and right panels, respectively. The commands Brief, Long, Full
 set different levels of detailization of information about
 files. The command Status turns the status panel on and off,
@@ -292,30 +292,30 @@ The command Re-read
 re-reads the directory. The command Pattern sets a
 pattern of "visible" filenames. The pattern is set according
 to the usual UNIX rules of handling filenames: ? means "any
-symbol", * means "any number of any symbols", [symbols] - "any 
+symbol", * means "any number of any symbols", [symbols] - "any
 of these symbols", ^ in the first position - "every file not
 matching the pattern". See `File Patterns' for more detail. For
 example, the pattern "^*.[bo]" means "not to show object and
 backup files".
 .SH "Handling Files"
 .PP
-The FILES section is intended for operating files. Most  
-commands of this section are placed on the functional keyboard. 
-Copy, link, and move commands use another panel to show the 
-place to copy, move or link files to by default. 
+The FILES section is intended for operating files. Most
+commands of this section are placed on the functional keyboard.
+Copy, link, and move commands use another panel to show the
+place to copy, move or link files to by default.
 .IP "Help - F1"
 Get help.
 .IP "User menu - F2"
 Enter user-defined menu.
 .IP "View - F3"
-View the contents of the current file. The built-in 
-facility is used by default. Using the command 
-Options/Viewer, you can set the name of an external 
+View the contents of the current file. The built-in
+facility is used by default. Using the command
+Options/Viewer, you can set the name of an external
 utility, e.g., ``more''. The command `Options/Save setup'
 saves the set-up.
 .IP "Edit - F4"
-Edit the current file. The built-in editor is used 
-by default. Using the Options/Editor command, you 
+Edit the current file. The built-in editor is used
+by default. Using the Options/Editor command, you
 can set the name of an external editor, e.g., ``vi'',
 and, by means of the command Options/Save, you
 can store it for future recalling.
@@ -374,7 +374,7 @@ Adjust the panels' height to the full-screen size
 Adjust the panels' width to the full-screen size
 .IP "Command line mode"
 Switch the command line editing mode on and off. In
-this mode, the arrows move only along the command line. 
+this mode, the arrows move only along the command line.
 .IP "Show hidden files"
 Hide files, whose names begin with dot.
 .IP "Viewer"
@@ -386,7 +386,7 @@ Choose one of system command interpreters, /bin/sh or /bin/csh.
 .IP "Save setup"
 Saves the settings in the file ~/.decoini. When
 DECO is started up, the files ~/.decoini, or
-/usr/local/lib/deco/initfile, or /usr/lib/deco/initfile 
+/usr/local/lib/deco/initfile, or /usr/lib/deco/initfile
 are read.
 .SH "Built-in Commands"
 .IP "cd"
@@ -443,11 +443,11 @@ by dim underlines.
 Exit the editor.
 .SH "User Menus"
 .PP
-DECO has a possibility to create menus defined by the user. The 
+DECO has a possibility to create menus defined by the user. The
 Command F2 reads the file .menu, which includes the
 description of the menu. If the file .menu is not found, the
-file ~/.menu, or /usr/local/lib/deco/menu, or 
-/usr/lib/deco/menu is being read. The menu description file has 
+file ~/.menu, or /usr/local/lib/deco/menu, or
+/usr/lib/deco/menu is being read. The menu description file has
 the following structure:
 .ES
  # Comments
@@ -461,8 +461,8 @@ the following structure:
 .EE
 .PP
 The character is either a Roman letter, or a digit, or a name
-of the functional keys F1- F10. If you press the key, a command 
-of the menu is executed. The command may include macros like %X 
+of the functional keys F1- F10. If you press the key, a command
+of the menu is executed. The command may include macros like %X
 which are replaced in the following way:
 .ES
  %f     name of current file
@@ -502,22 +502,22 @@ Here is an example of the user menu file:
 .EE
 .SH "Executing Files"
 .PP
-If the command line is empty when Return or ^M is pressed in 
-the panel mode, and the current file is the directory, DECO 
-moves to this directory. If the current file is an executable 
-one, it is executed. If the current file is a usual regular 
-one, then the command that corresponds its name is executed. 
-The command is described in the file ~/.deco. This allows the 
-user to fulfill operations for each file, which depend on the 
-name of this file, e.g., to start the C compiler for the files 
+If the command line is empty when Return or ^M is pressed in
+the panel mode, and the current file is the directory, DECO
+moves to this directory. If the current file is an executable
+one, it is executed. If the current file is a usual regular
+one, then the command that corresponds its name is executed.
+The command is described in the file ~/.deco. This allows the
+user to fulfill operations for each file, which depend on the
+name of this file, e.g., to start the C compiler for the files
 named *.c, to start the make utility for the file Makefile,
-etc. 
+etc.
 .PP
-If the file ~/.deco is not found, file 
-/usr/local/lib/deco/profile, or /usr/lib/deco/profile is being 
-read. 
+If the file ~/.deco is not found, file
+/usr/local/lib/deco/profile, or /usr/lib/deco/profile is being
+read.
 .PP
-The file, in which operations are described by name, has the 
+The file, in which operations are described by name, has the
 following structure:
 .ES
  # Comments

@@ -39,7 +39,7 @@ jobs:
         run: cmake -B build
 
       - name: Build project
-        run: make -B build
+        run: make --directory=build
 
       - name: Create temporary file
         id: tmp
