@@ -14,6 +14,7 @@ jobs:
 
     env:
       PROG: deco
+      BUILD_DIR: build
 
     permissions:
       contents: read
@@ -36,10 +37,10 @@ jobs:
             build-essential cmake jq yq
 
       - name: Build makefile
-        run: cmake -B build
+        run: cmake -B ${BUILD_DIR}
 
       - name: Build project
-        run: make --directory=build
+        run: make --directory=${BUILD_DIR}
 
       - name: Create temporary file
         id: tmp
@@ -71,13 +72,22 @@ jobs:
           echo "version_file=${VERSION_FILE}" | tee --append "${GITHUB_OUTPUT}"
           echo "version=${NEXT_VERSION}" | tee --append "${GITHUB_OUTPUT}"
 
+      - name: Prepare file distribution
+        run: |
+          mv --force --verbose -- ${BUILD_DIR}/${PROG} .
+          gzip --best --force deco.1
+          gzip --best --force deco-ru.1
+
       - name: Get file list
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         id: file
         run: |
           {
             echo 'list<<END_OF_LIST'
-            yq --raw-output .contents[].src .nfpm.yaml | sed 's,^./,,'
+            yq --raw-output .contents[].src .nfpm.yaml | sed 's,^./,,' | while read -r f; do
+              test -f "${f}" && continue
+              echo "${f} is not found" >&2
+              exit 1
+            done
             echo 'END_OF_LIST'
           } | tee --append "${GITHUB_OUTPUT}"
 
