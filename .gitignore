@@ -1,7 +1,11 @@
 *.o
 deco
 Makefile
+BSDmakefile
 config.cache
 config.log
 config.status
-build
+CMakeCache.txt
+cmake_install.cmake
+build/
+CMakeFiles/
