@@ -75,7 +75,7 @@ jobs:
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         id: file
         run: |
-          LIST=$(yq --raw-output .contents[].src .nfpm.yaml | sed 's,^./,,' | xargs)
+          LIST=$(yq --raw-output .contents[].src .nfpm.yaml | sed 's,^./,,')
           echo "list=${LIST}" | tee --append "${GITHUB_OUTPUT}"
 
       - name: Upload artifact bundle ${{ steps.next.outputs.version_file }} ${{ steps.file.outputs.list }}
