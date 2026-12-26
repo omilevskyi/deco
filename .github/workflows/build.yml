@@ -75,18 +75,19 @@ jobs:
       - name: Prepare file distribution
         run: |
           mv --force --verbose -- ${BUILD_DIR}/${PROG} .
-          gzip --best --force deco.1
-          gzip --best --force deco-ru.1
+          gzip --best --force --verbose deco.1 deco-ru.1
 
       - name: Get file list
         id: file
         run: |
           {
             echo 'list<<END_OF_LIST'
-            yq --raw-output .contents[].src .nfpm.yaml | sed 's,^./,,' | while read -r f; do
-              test -f "${f}" && continue
-              echo "${f} is not found" >&2
-              exit 1
+            yq --raw-output .contents[].src .nfpm.yaml | sed 's,^\./,,' | while read -r f; do
+              if [ ! -f "${f}" ]; then
+                echo "${f} is not found" >&2
+                exit 201
+              fi
+              echo "${f}"
             done
             echo 'END_OF_LIST'
           } | tee --append "${GITHUB_OUTPUT}"
