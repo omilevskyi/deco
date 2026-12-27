@@ -129,7 +129,7 @@ jobs:
         run: |
           old_dir="$(pwd)"
           cd "${DIST}"
-          rm_entries="$(mktemp)"
+          rm_entries=$(mktemp --tmpdir="${RUNNER_TEMP}")
           trap 'rm --force -- "${rm_entries}"' INT HUP TERM EXIT
           find . -maxdepth 1 -type f -print0 > "${rm_entries}"
           find . -maxdepth 1 -type d -not -name '.*' -print0 >> "${rm_entries}"
@@ -140,7 +140,7 @@ jobs:
           cd "${old_dir}"
           {
             echo 'list<<END_OF_LIST'
-            find "${DIST}" -type f
+            find "${DIST}" -type f | sort
             echo 'END_OF_LIST'
           } | tee --append "${GITHUB_OUTPUT}"
         env:
@@ -151,22 +151,22 @@ jobs:
         id: file
         run: |
           TMPFILE=$(mktemp --tmpdir="${RUNNER_TEMP}")
-          trap "rm --force -- ${TMPFILE}" INT HUP TERM EXIT
+          trap 'rm --force -- "${TMPFILE}"' INT HUP TERM EXIT
           old_dir="$(pwd)"
+          executable="${CHECKSUM_FILE##*.}sum"
           cd "${DIST}"
-          find . -type f -print0 |
-            sort --zero-terminated |
-            xargs --null --max-args=1 basename |
-            xargs "${CHECKSUM_FILE##*.}sum" |
-            tee "${TMPFILE}"
-          mv --force --verbose "${TMPFILE}" "${CHECKSUM_FILE}"
+          printf '%s\n' "${PACKAGE_FILES}" | while read -r file; do
+            "${executable}" -- "${file##${DIST}/}"
+          done | tee "${TMPFILE}"
+          mv --force --verbose -- "${TMPFILE}" "${CHECKSUM_FILE}"
           SIGSTORE_FILE="${CHECKSUM_FILE}.sigstore.json"
           cosign sign-blob --yes --bundle "${SIGSTORE_FILE}" "${CHECKSUM_FILE}"
           cd "${old_dir}"
-          echo "checksum=${CHECKSUM_FILE}" | tee --append "${GITHUB_OUTPUT}"
-          echo "sigstore=${SIGSTORE_FILE}" | tee --append "${GITHUB_OUTPUT}"
+          echo "checksum=${DIST}/${CHECKSUM_FILE}" | tee --append "${GITHUB_OUTPUT}"
+          echo "sigstore=${DIST}/${SIGSTORE_FILE}" | tee --append "${GITHUB_OUTPUT}"
         env:
           CHECKSUM_FILE: CHECKSUM_${{ steps.next.outputs.version }}.sha256
+          PACKAGE_FILES: "${{ steps.packages.outputs.list }}"
 
       - name: Verify checksums
         if: steps.next.outputs.version != ''
@@ -174,8 +174,8 @@ jobs:
           cosign verify-blob \
             --certificate-identity "${GITHUB_SERVER_URL}/${GITHUB_WORKFLOW_REF}" \
             --certificate-oidc-issuer "${OIDC_ISSUER}" \
-            --bundle "${DIST}/${SIGSTORE_FILE}" \
-            "${DIST}/${CHECKSUM_FILE}"
+            --bundle "${SIGSTORE_FILE}" \
+            "${CHECKSUM_FILE}"
         env:
           CHECKSUM_FILE: ${{ steps.file.outputs.checksum }}
           SIGSTORE_FILE: ${{ steps.file.outputs.sigstore }}
@@ -188,8 +188,8 @@ jobs:
           target_commitish: ${{ github.event.workflow_run.head_sha }}
           generate_release_notes: true
           files: |
-            ${{ env.DIST }}/${{ steps.file.outputs.checksum }}
-            ${{ env.DIST }}/${{ steps.file.outputs.sigstore }}
+            ${{ steps.file.outputs.checksum }}
+            ${{ steps.file.outputs.sigstore }}
             ${{ steps.packages.outputs.list }}
 
   cleanup:
