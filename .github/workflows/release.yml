@@ -123,17 +123,9 @@ jobs:
         env:
           FILE: ${{ steps.nfpm.outputs.file }}
 
-      - name: List files
+      - name: Create packages
         if: steps.next.outputs.version != ''
-        id: files
-        run: |
-          cd "${DIST}"
-          LIST=$(find . -type f | sed 's,^./,,' | xargs)
-          echo "list=${LIST}" | tee --append "${GITHUB_OUTPUT}"
-          cd "${old_dir}"
-
-      - name: Create packages ${{ steps.files.outputs.list }}
-        if: steps.next.outputs.version != ''
+        id: packages
         run: |
           old_dir="$(pwd)"
           cd "${DIST}"
@@ -146,6 +138,11 @@ jobs:
           done
           xargs --null --no-run-if-empty -- rm --recursive --force -- < "${rm_entries}"
           cd "${old_dir}"
+          {
+            echo 'list<<END_OF_LIST'
+            find "${DIST}" -type f
+            echo 'END_OF_LIST'
+          } | tee --append "${GITHUB_OUTPUT}"
         env:
           VERSION: ${{ steps.next.outputs.version }}
 
@@ -193,11 +190,7 @@ jobs:
           files: |
             ${{ env.DIST }}/${{ steps.file.outputs.checksum }}
             ${{ env.DIST }}/${{ steps.file.outputs.sigstore }}
-            ${{ env.DIST }}/${{ env.PROG }}-${{ steps.next.outputs.version }}*-x86_64.pkg.tar.zst
-            ${{ env.DIST }}/${{ env.PROG }}-${{ steps.next.outputs.version }}*.x86_64.rpm
-            ${{ env.DIST }}/${{ env.PROG }}_${{ steps.next.outputs.version }}_amd64.deb
-            ${{ env.DIST }}/${{ env.PROG }}_${{ steps.next.outputs.version }}_x86_64.apk
-            ${{ env.DIST }}/${{ env.PROG }}_${{ steps.next.outputs.version }}_x86_64.ipk
+            ${{ steps.packages.outputs.list }}
 
   cleanup:
     name: Delete uploaded artifact
