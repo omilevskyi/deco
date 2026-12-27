@@ -158,6 +158,7 @@ int main(int argc, char **argv, char **envp)
         case cntrl('G'):
             delcmd();
             continue;
+        case DEL:
         case meta('b'): /* backspace */
             if (cpos) {
                 leftcmd();

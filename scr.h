@@ -4,6 +4,9 @@
 #ifndef meta
 #define meta(c) (c | 0400)
 #endif
+#ifndef DEL
+#define DEL (0177)
+#endif
 
 typedef struct {
     short cury, curx;

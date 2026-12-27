@@ -123,6 +123,7 @@ void editfile(int d, char *filename, char *basename)
                 VSync();
                 c = KeyGetChar();
                 goto inschar;
+            case DEL:
             case meta('b'): /* back space */
                 if (soff) {
                     ccol       = column(sline, --soff);

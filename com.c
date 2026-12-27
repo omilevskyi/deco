@@ -408,6 +408,7 @@ static int inputcmd(int plen)
         case cntrl('Y'):
             erasecmd(plen);
             continue;
+        case DEL:
         case meta('b'): /* backspace */
             if (cpos) {
                 wrescback(command[cpos - 1]);

@@ -186,6 +186,7 @@ static int menuchoice()
             if (++ch >= cnum)
                 ch = 0;
             continue;
+        case DEL:
         case meta('b'): /* backspace */
         case meta('l'): /* left */
             if (--ch < 0)
@@ -282,6 +283,7 @@ static char *editstring(int r, int c, int w, char *str, int cp)
             while (str[cp])
                 ++cp;
             continue;
+        case DEL:
         case meta('b'): /* back space */
             if (cp) {
                 for (k = cp--; str[k]; ++k)
