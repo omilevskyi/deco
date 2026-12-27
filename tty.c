@@ -11,8 +11,10 @@
  *              - flush input queue.
  */
 #include <termios.h>
-#include <sys/ioctl.h>
 #include <unistd.h>
+
+#include <sys/ioctl.h>
+
 #include "scr.h"
 
 #ifndef TCGETA

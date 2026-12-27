@@ -1,11 +1,13 @@
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
-#include <dirent.h>
+
+#include <sys/stat.h>
+#include <sys/types.h>
+
 #include "deco.h"
 #include "dir.h"
 
@@ -26,7 +28,8 @@ static struct dir *compdir;
 static int comptype(const struct file *f);
 static void chdirup(char *name);
 static void retag(struct dir *d, struct dir *od);
-static int fgetinfo(char *info, int maxlen, char *rinfo, int rmaxlen, unsigned long *date, FILE *fd);
+static int fgetinfo(char *info, int maxlen, char *rinfo, int rmaxlen, unsigned long *date,
+                    FILE *fd);
 
 /*
  *      Compare files. Used in call to qsort.
@@ -239,10 +242,10 @@ int setdir(struct dir *d, char *dirname)
         p->size  = st.st_size;
         p->nlink = st.st_nlink;
         p->dev   = st.st_dev;
-        p->rdev = st.st_rdev;
-        p->ino = st.st_ino;
-        p->uid = st.st_uid;
-        p->gid = st.st_gid;
+        p->rdev  = st.st_rdev;
+        p->ino   = st.st_ino;
+        p->uid   = st.st_uid;
+        p->gid   = st.st_gid;
         strncpy(p->name, recp->d_name, sizeof(p->name) - 1);
         p->name[sizeof(p->name) - 1] = 0;
         if (uid == 0)

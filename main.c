@@ -1,9 +1,11 @@
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <unistd.h>
+
 #include "deco.h"
 #include "dir.h"
 #include "env.h"
@@ -426,7 +428,7 @@ static void doscrreg(int c)
         draw();
         return;
     case meta('H'): /* f8 */
-        delete ();
+        delete();
         draw();
         return;
     case cntrl('L'): /* status */

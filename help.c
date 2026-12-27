@@ -1,6 +1,7 @@
+#include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
-#include <fcntl.h>
+
 #include "deco.h"
 #include "env.h"
 #include "scr.h"

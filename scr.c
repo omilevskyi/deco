@@ -116,6 +116,7 @@
  */
 /* #define DEBUG */
 
+#include <fcntl.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -123,8 +124,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <fcntl.h>
+
 #include <sys/ioctl.h>
+
 #include "deco.h"
 #include "env.h"
 #include "scr.h"
@@ -171,8 +173,8 @@ char VCyrInputTable['~' - ' ' + 1];
 static char VCyrOutputTable[64];
 static int cyroutput;
 
-int LINES; /* number of lines on screen */
-int COLS;  /* number of columns */
+/*int LINES;*/ /* number of lines on screen */
+/*int COLS;*/  /* number of columns */
 
 struct CapTab outtab[] = {
     // clang-format off
@@ -229,7 +231,7 @@ struct CapTab outtab[] = {
     // clang-format on
 };
 
-static char *skipdelay(char*);
+static char *skipdelay(char *);
 
 static char linedraw[11] = {
     // clang-format off

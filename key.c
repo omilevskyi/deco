@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+
 #include "scr.h"
 
 static struct KeyMap *km;

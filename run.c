@@ -1,14 +1,17 @@
 #define _POSIX_C_SOURCE 1L
-#define _XOPEN_SOURCE 500
+#define _XOPEN_SOURCE   500
+
 #include <errno.h>
+#include <fcntl.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdlib.h>
-#include <sys/ioctl.h>
 #include <unistd.h>
+
+#include <sys/ioctl.h>
 #include <sys/wait.h>
-#include <fcntl.h>
+
 #include "deco.h"
 #include "env.h"
 
@@ -145,7 +148,7 @@ int runl(int silent, char *name, ...)
     /* Collect all arguments. */
     va_start(ap, name);
     for (;;) {
-        char *a = va_arg(ap, char *);
+        char *a          = va_arg(ap, char *);
         args[num_args++] = a;
         if (!a) {
             break;
@@ -197,7 +200,7 @@ void sigdfl()
 #endif
 }
 
-static int run(char *name, char **a0, int (*exe)(char*, char**, char**), int silent)
+static int run(char *name, char **a0, int (*exe)(char *, char **, char **), int silent)
 {
     register int t;
     int status = 0;
