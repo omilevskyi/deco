@@ -43,3 +43,43 @@ install(FILES menu profile
 install(FILES help/e.general help/e.edit help/e.view help/e.hexview
     DESTINATION lib/deco/help
 )
+
+include(CTest)
+option(DECO_ENABLE_SANITIZERS "Enable ASan/UBSan for tests when supported" OFF)
+option(DECO_ENABLE_COVERAGE "Enable gcov/llvm-cov style coverage flags for tests" OFF)
+
+if(BUILD_TESTING)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(CRITERION REQUIRED IMPORTED_TARGET criterion)
+
+    add_executable(test_deco
+        tests/test_support.c
+        tests/test_env.c
+        tests/test_ut.c
+        tests/test_rec.c
+        tests/test_dir.c
+        env.c
+        ut.c
+        rec.c
+        dir.c
+    )
+    target_include_directories(test_deco PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(test_deco PRIVATE PkgConfig::CRITERION)
+    target_compile_options(test_deco PRIVATE -Wno-strict-prototypes)
+
+    if(DECO_ENABLE_SANITIZERS AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test_deco PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(test_deco PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    endif()
+
+    if(DECO_ENABLE_COVERAGE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test_deco PRIVATE -O0 -g --coverage)
+        target_link_options(test_deco PRIVATE --coverage)
+    endif()
+
+    add_test(NAME unit-all COMMAND test_deco --jobs=1)
+    add_test(NAME unit-env COMMAND test_deco --jobs=1 --filter=env/*)
+    add_test(NAME unit-ut COMMAND test_deco --jobs=1 --filter=ut/*)
+    add_test(NAME unit-rec COMMAND test_deco --jobs=1 --filter=rec/*)
+    add_test(NAME unit-dir COMMAND test_deco --jobs=1 --filter=dir/*)
+endif()

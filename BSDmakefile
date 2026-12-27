@@ -56,7 +56,6 @@ LDFLAGS+=	-Wl,--icf=all
 CFLAGS+=	-ffunction-sections
 CFLAGS+=	-fdata-sections
 LDFLAGS+=	-Wl,--gc-sections
-#CFLAGS+=	-fno-unique-section-names	# no effect
 
 CFLAGS+=	-fstack-protector-strong
 CFLAGS+=	-ftrivial-auto-var-init=zero
@@ -82,9 +81,12 @@ CFLAGS+=	-DLCLHELPDIR='"/usr/local/share/deco/help/"'
 #LDFLAGS+=	-L${LOCALBASE}/lib
 LDFLAGS+=	-lncurses
 
-#TEST_SRCS!=	find tests -name '*.c' -type f
+TEST_DIR?=	tests
+TEST_HELPER=	${TEST_DIR}/test_support.c
+TEST_SRCS!=	find ${TEST_DIR} -name 'test_*.c' -type f -not -name '${TEST_HELPER:T}'
+TEST_MOD_SRCS=	env.c ut.c rec.c dir.c
 
-TEST_CFLAGS=	${CFLAGS:N-Wmissing-variable-declarations} -I.
+TEST_CFLAGS=	${CFLAGS:N-Wmissing-variable-declarations} -I. -I${LOCALBASE}/include
 TEST_LDFLAGS=	-L${LOCALBASE}/lib -lcriterion
 
 .if empty(DEBUG)
@@ -96,19 +98,20 @@ CFLAGS+=	-g
 NO_WCAST_ALIGN=	yes
 WARNS?=		2
 
-CLEANFILES+=	.depend .depend.*.o ${PROG}.proj.cppcheck ${PROG}.debug ${PROG}.full ${TEST_SRCS:R} ${TEST_SRCS:R:S/$/.o/}
-CLEANDIRS+=	.ccls-cache ${PROG}-cppcheck-build-dir
+CLEANFILES+=	.depend .depend.*.o ${PROG}.proj.cppcheck ${PROG}.debug ${PROG}.full
+CLEANFILES+=	${TEST_SRCS:R} ${TEST_SRCS:R:S/$/.o/} ${TEST_DIR}/test_${PROG}
+CLEANDIRS+=	.ccls-cache ${PROG}-cppcheck-build-dir build
 
 .MAIN: all
 
 install: .PHONY
 	${INSTALL} -s ${PROG} ${DESTDIR}${PREFIX}/bin
 
-test: .PHONY
-.for _i in ${TEST_SRCS}
-	${CC} ${TEST_CFLAGS} ${TEST_LDFLAGS} -o ${_i:R} ${_i} ${_i:C/.*test_//}
-	./${_i:R}
-.endfor
+test: .PHONY ${TEST_DIR}/test_${PROG}
+
+${TEST_DIR}/test_${PROG}: .PHONY
+	${CC} ${TEST_CFLAGS} -o ${.TARGET} ${TEST_SRCS} ${TEST_HELPER} ${TEST_MOD_SRCS} ${TEST_LDFLAGS}
+	./${.TARGET}
 
 fmt: .PHONY
 	${CLANG_FORMAT} --verbose -i ${SRCS} ${TEST_SRCS}

@@ -34,13 +34,16 @@ jobs:
             --option Dpkg::NoTriggers=true \
             --option Dpkg::Progress-Fancy=0 \
             --option Dpkg::Use-Pty=0 \
-            build-essential cmake jq yq
+            build-essential cmake libcriterion-dev jq yq
 
       - name: Build makefile
         run: cmake -B ${BUILD_DIR}
 
       - name: Build project
         run: make --directory=${BUILD_DIR}
+
+      - name: Run tests
+        run: ./${BUILD_DIR}/test_${PROG}
 
       - name: Create temporary file
         id: tmp
