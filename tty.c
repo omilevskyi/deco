@@ -11,8 +11,10 @@
  *              - flush input queue.
  */
 #include <termios.h>
-#include <sys/ioctl.h>
 #include <unistd.h>
+
+#include <sys/ioctl.h>
+
 #include "scr.h"
 
 #ifndef TCGETA
@@ -50,6 +52,8 @@ static struct ltchars oldchars, newchars;
 #define OXTABS TAB3
 #endif
 #endif
+
+int TtyUpperCase = 0;
 
 #define NOCHAR 0
 

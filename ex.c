@@ -39,27 +39,38 @@
  *              %%      - symbol '%'
  */
 
+#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <fcntl.h>
+
 #include "deco.h"
 #include "dir.h"
 #include "scr.h"
 
-#define EXSZ         64
-#define BUFSZ        2048
-#define STRSZ        256
-#define EXFILE       ".deco"
-#define MENUSZ       16
-#define UMFILE       ".menu"
-#define INITFILE     ".decoini"
-#define ULDINITFILE  "/usr/lib/deco/initfile"
+#define EXSZ     64
+#define BUFSZ    2048
+#define STRSZ    256
+#define EXFILE   ".deco"
+#define MENUSZ   16
+#define UMFILE   ".menu"
+#define INITFILE ".decoini"
+
+#if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+#define ULDINITFILE "/usr/lib/deco/initfile"
+#define ULDUMFILE   "/usr/lib/deco/menu"
+#define ULDEXFILE   "/usr/lib/deco/profile"
+#endif
+
+#ifndef ULLDINITFILE
 #define ULLDINITFILE "/usr/local/lib/deco/initfile"
-#define ULDUMFILE    "/usr/lib/deco/menu"
-#define ULLDUMFILE   "/usr/local/lib/deco/menu"
-#define ULDEXFILE    "/usr/lib/deco/profile"
-#define ULLDEXFILE   "/usr/local/lib/deco/profile"
+#endif
+#ifndef ULLDUMFILE
+#define ULLDUMFILE "/usr/local/lib/deco/menu"
+#endif
+#ifndef ULLDEXFILE
+#define ULLDEXFILE "/usr/local/lib/deco/profile"
+#endif
 
 struct ex {
     char *pat;
@@ -213,9 +224,11 @@ static void initex()
         /* look for /usr/local/lib/deco/profile */
         fd = open(ULLDEXFILE, 0);
         if (fd < 0) {
+#ifdef ULDEXFILE
             /* look for /usr/lib/deco/profile */
             fd = open(ULDEXFILE, 0);
             if (fd < 0)
+#endif
                 return;
         }
     }
@@ -392,9 +405,11 @@ static int openmenu(char *filename)
         if (fd < 0) {
             /* look for /usr/local/lib/deco/menu */
             fd = open(ULLDUMFILE, 0);
+#ifdef ULDUMFILE
             if (fd < 0)
                 /* look for /usr/lib/deco/menu */
                 fd = open(ULDUMFILE, 0);
+#endif
         }
     }
     return (fd);
@@ -613,8 +628,10 @@ void readinitfile()
         fd = open(ULLDINITFILE, 0);
         if (fd < 0) {
             /* look for /usr/lib/deco/initfile */
+#ifdef ULDINITFILE
             fd = open(ULDINITFILE, 0);
             if (fd < 0)
+#endif
                 return;
         }
     }

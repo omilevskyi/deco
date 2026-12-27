@@ -2,9 +2,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/ioctl.h>
 #include <unistd.h>
+
+#include <sys/ioctl.h>
 #include <sys/wait.h>
+
 #include "deco.h"
 #include "dir.h"
 #include "env.h"
@@ -408,6 +410,7 @@ static int inputcmd(int plen)
         case cntrl('Y'):
             erasecmd(plen);
             continue;
+        case DEL:
         case meta('b'): /* backspace */
             if (cpos) {
                 wrescback(command[cpos - 1]);
