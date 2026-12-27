@@ -6,9 +6,14 @@
 #include "env.h"
 #include "scr.h"
 
-#define CS         34
-#define HELPDIR    "/usr/lib/deco/help/"
+#define CS 34
+#if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+#define HELPDIR "/usr/lib/deco/help/"
+#endif
+
+#ifndef LCLHELPDIR
 #define LCLHELPDIR "/usr/local/lib/deco/help/"
+#endif
 
 struct helptab {
     char row;
@@ -339,8 +344,12 @@ static void inithelp(struct help *hp)
     char filename[60];
     char buf[1024];
 
+#ifdef HELPDIR
     if (!findhelpfile(filename, hp->name, LCLHELPDIR))
         findhelpfile(filename, hp->name, HELPDIR);
+#else
+    findhelpfile(filename, hp->name, LCLHELPDIR);
+#endif
     fd = open(filename, 0);
     if (fd >= 0) {
         n = read(fd, buf, sizeof(buf) - 1);

@@ -71,6 +71,12 @@ MK_RELRO=	no
 MK_PIE=		no
 #NO_SHARED=	yes
 
+CFLAGS+=	-DHAVE_EXECVPE=1
+CFLAGS+=	-DULLDINITFILE='"/usr/local/share/deco/initfile"'
+CFLAGS+=	-DULLDUMFILE='"/usr/local/share/deco/menu"'
+CFLAGS+=	-DULLDEXFILE='"/usr/local/share/deco/profile"'
+CFLAGS+=	-DLCLHELPDIR='"/usr/local/share/deco/help/"'
+
 #CFLAGS+=	-I${LOCALBASE}/include
 
 #LDFLAGS+=	-L${LOCALBASE}/lib

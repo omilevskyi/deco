@@ -141,10 +141,10 @@
 #define qputch(c) (outptr >= outbuf + OUTBUFSZ ? VFlush(), *outptr++ = (c) : (*outptr++ = (c)))
 
 WINDOW VScreen;
-int BlackWhite   = 0;
-int ColorMode    = 1;
-int GraphMode    = 1;
-int TtyUpperCase = 0;
+int BlackWhite = 0;
+int ColorMode  = 1;
+int GraphMode  = 1;
+extern int TtyUpperCase;
 
 static WINDOW curscr;
 static int scrool, rscrool;
@@ -162,7 +162,8 @@ static char *CS, *SF, *SR, *EA;
 static char *KS, *KE;
 
 static char *CL, *CM, *SE, *SO, *TE, *TI, *VE, *VS, *AL, *DL, *IS, *IF, *FS, *MD, *MH, *ME, *MR,
-    *CF, *CB, *AF, *AB, *Sf, *Sb, *MF, *MB;
+    *CF, *CB, *AF, *AB, *Sf, *Sb, *MF, *MB, *OP;
+
 static int NF, NB;
 static char MS, C2;
 
@@ -227,6 +228,7 @@ struct CapTab outtab[] = {
     { "Cs", CAPSTR, 0, 0, 0, &Cs, },
     { "Ce", CAPSTR, 0, 0, 0, &Ce, },
     { "Ct", CAPSTR, 0, 0, 0, &Ct, },
+    { "op", CAPSTR, 0, 0, 0, &OP, },
     { { 0, 0, }, 0, 0, 0, 0, 0, },
     // clang-format on
 };
@@ -410,6 +412,8 @@ void VClose()
         tputs(TE);
     if (KE)
         tputs(KE);
+    if (OP)
+        tputs(OP);
     VFlush();
     TtyReset();
 }
@@ -422,6 +426,8 @@ void VRestore()
         tputs(VE);
     if (KE)
         tputs(KE);
+    if (OP)
+        tputs(OP);
     VFlush();
     TtyReset();
 }

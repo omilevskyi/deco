@@ -53,6 +53,8 @@ static struct ltchars oldchars, newchars;
 #endif
 #endif
 
+int TtyUpperCase = 0;
+
 #define NOCHAR 0
 
 #define GET(addr) tcgetattr(CHANNEL, addr)
