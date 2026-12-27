@@ -137,10 +137,11 @@ jobs:
         run: |
           old_dir="$(pwd)"
           cd "${DIST}"
+          rm_entries="$(find . -maxdepth 1 -not -name '.*')"
           for pkg in apk archlinux deb ipk rpm; do
             nfpm package --config .nfpm.yaml --packager "${pkg}"
           done
-          rm --force -- LICENSE.txt .cosign-version .nfpm-version .nfpm.yaml .version "${PROG}"
+          rm --recursive --force -- ${rm_entries}
           cd "${old_dir}"
         env:
           VERSION: ${{ steps.next.outputs.version }}
