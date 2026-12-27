@@ -1,14 +1,20 @@
 #define _POSIX_C_SOURCE 1L
-#define _XOPEN_SOURCE 500
+#define _XOPEN_SOURCE   500
+#if HAVE_EXECVPE
+#define __BSD_VISIBLE   1
+#endif
+
 #include <errno.h>
+#include <fcntl.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdlib.h>
-#include <sys/ioctl.h>
 #include <unistd.h>
+
+#include <sys/ioctl.h>
 #include <sys/wait.h>
-#include <fcntl.h>
+
 #include "deco.h"
 #include "env.h"
 
@@ -74,6 +80,7 @@ static char *execat(char *s1, char *s2, char *si)
     return (*s1 ? ++s1 : 0);
 }
 
+#if !HAVE_EXECVPE
 static int execvpe(char *name, char **argv, char **envstr)
 {
     static char *pathstr;
@@ -129,6 +136,7 @@ static int execvpe(char *name, char **argv, char **envstr)
         errno = EACCES;
     return (-1);
 }
+#endif
 
 /*
  * runl() can have no more than 10 arguments.
@@ -145,7 +153,7 @@ int runl(int silent, char *name, ...)
     /* Collect all arguments. */
     va_start(ap, name);
     for (;;) {
-        char *a = va_arg(ap, char *);
+        char *a          = va_arg(ap, char *);
         args[num_args++] = a;
         if (!a) {
             break;
@@ -197,7 +205,7 @@ void sigdfl()
 #endif
 }
 
-static int run(char *name, char **a0, int (*exe)(char*, char**, char**), int silent)
+static int run(char *name, char **a0, int (*exe)(char *, char **, char **), int silent)
 {
     register int t;
     int status = 0;

@@ -75,7 +75,7 @@ jobs:
       - name: Prepare file distribution
         run: |
           mv --force --verbose -- ${BUILD_DIR}/${PROG} .
-          gzip --best --force --verbose deco.1 deco-ru.1
+          gzip --no-name --best --force --verbose deco.1 deco-ru.1
 
       - name: Get file list
         id: file

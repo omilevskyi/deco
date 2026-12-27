@@ -1,9 +1,11 @@
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <unistd.h>
+
 #include "deco.h"
 #include "dir.h"
 #include "env.h"
@@ -158,6 +160,7 @@ int main(int argc, char **argv, char **envp)
         case cntrl('G'):
             delcmd();
             continue;
+        case DEL:
         case meta('b'): /* backspace */
             if (cpos) {
                 leftcmd();
@@ -425,7 +428,7 @@ static void doscrreg(int c)
         draw();
         return;
     case meta('H'): /* f8 */
-        delete ();
+        delete();
         draw();
         return;
     case cntrl('L'): /* status */

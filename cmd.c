@@ -1,10 +1,12 @@
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <unistd.h>
-#include <fcntl.h>
+
 #include "deco.h"
 #include "dir.h"
 #include "env.h"
@@ -458,7 +460,7 @@ void shell()
     VClear();
     VSync();
     VRestore();
-    runl(0, ABSSHELL, SHELL, "-i", 0);
+    runl(0, ABSSHELL, SHELL, "-i", NULL);
     VReopen();
     VClear();
     setdir(cur == &left ? &right : &left, 0);
@@ -553,7 +555,7 @@ void copy()
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, "/bin/cp", "cp", "-f", "-p", p->name, name, 0)) {
+        if (runl(1, "/bin/cp", "cp", "-f", "-p", p->name, name, NULL)) {
             error("Cannot copy %s to %s", p->name, name);
             return;
         }
@@ -622,7 +624,7 @@ void makelink()
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, "/bin/ln", "ln", "-f", p->name, name, 0)) {
+        if (runl(1, "/bin/ln", "ln", "-f", p->name, name, NULL)) {
             error("Cannot link %s to %s", p->name, name);
             return;
         }
@@ -692,7 +694,7 @@ void makeslink()
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, "/bin/ln", "ln", "-s", "-f", p->name, name, 0)) {
+        if (runl(1, "/bin/ln", "ln", "-s", "-f", p->name, name, NULL)) {
             error("Cannot symlink %s to %s", p->name, name);
             return;
         }
@@ -769,7 +771,7 @@ void renmove()
             error("Directory %s exists", buf);
             return;
         }
-        if (runl(1, "/bin/mv", "mv", "-f", p->name, name, 0)) {
+        if (runl(1, "/bin/mv", "mv", "-f", p->name, name, NULL)) {
             error("Cannot move %s to %s", p->name, name);
             return;
         }
@@ -790,7 +792,7 @@ void renmove()
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, "/bin/mv", "mv", "-f", p->name, name, 0)) {
+        if (runl(1, "/bin/mv", "mv", "-f", p->name, name, NULL)) {
             error("Cannot move %s to %s", p->name, name);
             return;
         }
@@ -816,7 +818,7 @@ void makedir()
         error("Directory %s already exists", p);
         break;
     case 0:
-        if (runl(1, "/bin/mkdir", "mkdir", p, 0)) {
+        if (runl(1, "/bin/mkdir", "mkdir", p, NULL)) {
             error("Cannot create directory %s", p);
             break;
         }
@@ -852,7 +854,7 @@ void delete()
         if (getchoice(0, " Delete ", "Do you wish to delete directory", p->name, " Delete ",
                       " Cancel ", 0))
             return;
-        if (runl(1, "/bin/rmdir", "rmdir", p->name, 0)) {
+        if (runl(1, "/bin/rmdir", "rmdir", p->name, NULL)) {
             error("Cannot delete directory %s", p->name);
             return;
         }
@@ -1023,9 +1025,9 @@ void syscmd(char *s)
 
     if (metas(s)) {
         if (usecshell)
-            runl(0, cshabsname, cshname, "-f", "-c", s, 0);
+            runl(0, cshabsname, cshname, "-f", "-c", s, NULL);
         else
-            runl(0, shabsname, shname, "-c", s, 0);
+            runl(0, shabsname, shname, "-c", s, NULL);
         return;
     }
     status = doexec(s);

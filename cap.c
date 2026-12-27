@@ -18,11 +18,12 @@
  */
 /* #define DEBUG */
 
+#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-#include <fcntl.h>
 #include <termcap.h>
+#include <unistd.h>
+
 #include "deco.h"
 #include "env.h"
 #include "scr.h"
@@ -66,6 +67,8 @@ void CapGet(struct CapTab *t)
     if (!tbuf)
         return;
     area = begarea = malloc(BUFSIZ);
+    if (!area)
+        return;
     for (p = t; p->tname[0]; ++p)
         switch (p->ttype) {
         case CAPNUM:
