@@ -137,11 +137,14 @@ jobs:
         run: |
           old_dir="$(pwd)"
           cd "${DIST}"
-          rm_entries="$(find . -maxdepth 1 -not -name '.*')"
+          rm_entries="$(mktemp)"
+          trap 'rm --force -- "${rm_entries}"' INT HUP TERM EXIT
+          find . -maxdepth 1 -type f -print0 > "${rm_entries}"
+          find . -maxdepth 1 -type d -not -name '.*' -print0 >> "${rm_entries}"
           for pkg in apk archlinux deb ipk rpm; do
             nfpm package --config .nfpm.yaml --packager "${pkg}"
           done
-          rm --recursive --force -- ${rm_entries}
+          xargs --null --no-run-if-empty -- rm --recursive --force -- < "${rm_entries}"
           cd "${old_dir}"
         env:
           VERSION: ${{ steps.next.outputs.version }}
