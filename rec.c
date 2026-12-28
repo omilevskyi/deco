@@ -44,11 +44,11 @@
 
 #include "deco.h"
 
-#define BUFSIZ   512
-#define TEMPCELL 16 /* minimal size of temp space */
-#define QUANT    512
-#define MAXLINE  1024 /* maximum length of unbroken line */
-#define NOINDEX  (POOLSZ + 2)
+#define REC_BUFSIZE 512
+#define TEMPCELL    16 /* minimal size of temp space */
+#define QUANT       512
+#define MAXLINE     1024 /* maximum length of unbroken line */
+#define NOINDEX     (POOLSZ + 2)
 
 #define BAKSUFFIX ".b"
 
@@ -59,7 +59,6 @@ static char tfilepattern[] = "/tmp/recXXXXXX";
 
 static int lenbuf;
 static char *scanbuf, *pbuf;
-static char *tfilename;
 static int eoln;
 static int MAXLEN   = ((unsigned int)(int)-1 >> 1) / sizeof(struct index);
 static char empty[] = "";
@@ -129,7 +128,7 @@ static long tempsave(REC *r, char *str, int len) /* save string in temp file, re
     if (!len)
         return (0);
     seek = tempbusy(r, len);
-    if (lseek(r->tfd, seek, 0) < 0)
+    if (lseek(r->tfd, seek, 0) < 0) /* NOLINT(misc-include-cleaner) */
         error("Cannot lseek on writing temp file");
     if (write(r->tfd, str, (unsigned)len) != len)
         error("Cannot write temporary file");
@@ -144,7 +143,7 @@ static int scanline(int fd)
     eoln = 0;
     for (;;) {
         if (pbuf >= &scanbuf[lenbuf]) {
-            lenbuf = read(fd, pbuf = scanbuf, (unsigned)BUFSIZ);
+            lenbuf = read(fd, pbuf = scanbuf, (unsigned)REC_BUFSIZE);
             if (lenbuf <= 0)
                 return (len ? len : -1);
         }
@@ -167,17 +166,12 @@ REC *RecOpen(int fd, int wmode)
     r->fd    = fd;
     r->bakfd = -1;
     if (wmode) {
-        if (!tfilename)
-            tfilename = tfilepattern;
-        r->tfd = creat(tfilename, 0600);
+        char tfilename[sizeof(tfilepattern)];
+
+        memcpy(tfilename, tfilepattern, sizeof(tfilename));
+        r->tfd = mkstemp(tfilename);
         if (r->tfd < 0) {
             error("Cannot open temporary file");
-            return (0);
-        }
-        close(r->tfd);
-        r->tfd = open(tfilename, 2);
-        if (r->tfd < 0) {
-            error("Cannot reopen temporary file");
             return (0);
         }
         unlink(tfilename);
@@ -196,7 +190,7 @@ REC *RecOpen(int fd, int wmode)
     r->lindex = 0;
     r->nindex = 0;
     r->size   = 0;
-    scanbuf   = malloc(BUFSIZ);
+    scanbuf   = malloc(REC_BUFSIZE);
     pbuf      = scanbuf;
     lenbuf    = 0;
     for (;;) {
@@ -249,8 +243,8 @@ int RecSave(REC *r, const char *filename)
     char bak[40];
 
     if (r->bakfd < 0) {
-        strcpy(bak, filename);
-        strcat(bak, BAKSUFFIX);
+        strlcpy(bak, filename, sizeof(bak));
+        strlcat(bak, BAKSUFFIX, sizeof(bak));
         r->bakfd = creat(bak, 0600);
         if (r->bakfd < 0) {
             error("Cannot create %s", bak);
@@ -402,9 +396,11 @@ void RecDelChar(REC *r, int line, int off)
 
     if (!(p = RecGet(r, line)))
         return;
-    if (p->len <= off)
+    if (off < 0 || p->len <= off)
         return;
     s = malloc(p->len - 1);
+    if (!s)
+        return;
     if (off)
         memcpy(s, p->ptr, off);
     if (off <= p->len - 1)
@@ -421,10 +417,14 @@ void RecInsChar(REC *r, int line, int off, int sym)
 
     if (!(p = RecGet(r, line)))
         return;
+    if (off < 0 || off > p->len)
+        return;
     s = malloc(p->len + 1);
+    if (!s)
+        return;
     if (off)
         memcpy(s, p->ptr, off);
-    s[off] = sym;
+    s[off] = (char)sym;
     if (off < p->len)
         memcpy(s + off + 1, p->ptr + off, p->len - off);
     if (p->len)

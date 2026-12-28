@@ -14,7 +14,11 @@
 #ifdef SHORTNAMES
 #define NAMESZ 15
 #else
+#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#define NAMESZ NAME_MAX
+#else
 #define NAMESZ 63
+#endif
 #endif
 
 struct file {

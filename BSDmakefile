@@ -34,13 +34,22 @@ MAN=		${PROG}.1
 MAN+=		${PROG}-ru.1
 COMPRESS_CMD=	gzip --to-stdout --no-name --best
 
-LLVM_DEFAULT?=	23
-CLANG_FORMAT?=	clang-format${LLVM_DEFAULT}
-SCAN_BUILD?=	scan-build${LLVM_DEFAULT}
-CLANG_TIDY?=	clang-tidy${LLVM_DEFAULT}
-CPPCHECK?=	cppcheck
-
 LOCALBASE?=	/usr/local
+
+LLVM_DEFAULT?=	23
+#CC=		${LOCALBASE}/bin/clang${LLVM_DEFAULT}
+CLANG_FORMAT?=	${LOCALBASE}/llvm${LLVM_DEFAULT}/bin/clang-format
+SCAN_BUILD?=	${LOCALBASE}/llvm${LLVM_DEFAULT}/bin/scan-build
+
+CLANG_TIDY?=		${LOCALBASE}/llvm${LLVM_DEFAULT}/bin/clang-tidy
+CLANG_TIDY_CHECKS?=	clang-analyzer-*,-clang-analyzer-security.insecureAPI.*
+CLANG_TIDY_CHECKS+=	,bugprone-unhandled-code-paths
+CLANG_TIDY_CHECKS+=	,performance-*
+CLANG_TIDY_CHECKS+=	,portability-*
+#CLANG_TIDY_CHECKS+=	,misc-*
+
+CPPCHECK?=	${LOCALBASE}/bin/cppcheck
+
 
 CFLAGS:=	-Oz ${CFLAGS:N-O*}
 #LDFLAGS=	-Wl,-Oz
@@ -85,7 +94,7 @@ LDFLAGS+=	-lncurses
 TEST_DIR?=	tests
 TEST_HELPER=	${TEST_DIR}/test_support.c
 TEST_SRCS!=	find ${TEST_DIR} -name 'test_*.c' -type f -not -name '${TEST_HELPER:T}'
-TEST_MOD_SRCS=	env.c ut.c rec.c dir.c
+TEST_MOD_SRCS=	env.c dir.c rec.c ut.c
 
 TEST_CFLAGS=	${CFLAGS:N-Wmissing-variable-declarations} -I. -I${LOCALBASE}/include
 TEST_LDFLAGS=	-L${LOCALBASE}/lib -lcriterion
@@ -96,7 +105,6 @@ MK_DEBUG_FILES=	no
 CFLAGS+=	-g
 .endif
 
-NO_WCAST_ALIGN=	yes
 WARNS?=		6
 
 CLEANFILES+=	.depend .depend.*.o ${PROG}.proj.cppcheck ${PROG}.debug ${PROG}.full
@@ -112,23 +120,55 @@ install: .PHONY
 test: .PHONY ${TEST_DIR}/test_${PROG}
 	./${.ALLSRC}
 
-${TEST_DIR}/test_${PROG}: ${HDRS} ${SRCS} ${TEST_SRCS} ${TEST_HELPER} ${TEST_MOD_SRCS}
+${TEST_DIR}/test_${PROG}: ${HDRS} ${TEST_SRCS} ${TEST_HELPER} ${TEST_MOD_SRCS}
 	${CC} ${TEST_CFLAGS} ${TEST_LDFLAGS} -o ${.TARGET} ${TEST_SRCS} ${TEST_HELPER} ${TEST_MOD_SRCS}
 
 fmt: .PHONY
-	${CLANG_FORMAT} --verbose -i ${SRCS} ${TEST_SRCS}
+	${CLANG_FORMAT} --style=file --verbose -i ${HDRS} ${SRCS} ${TEST_SRCS}
 
 scan-build: .PHONY
-	${SCAN_BUILD} --use-cc=clang --status-bugs make
-
-clang-tidy: .PHONY
-	${CLANG_TIDY} -p build -checks='clang-analyzer-*,bugprone-*,cert-*,misc-*' main.c
+	( ${SCAN_BUILD} --use-cc=clang23 --status-bugs \
+		-analyze-headers \
+		-enable-checker core \
+		-enable-checker deadcode \
+		-enable-checker nullability \
+		-enable-checker optin \
+		-disable-checker optin.core.UnconditionalVAArg \
+		-enable-checker security \
+		-disable-checker security.insecureAPI.DeprecatedOrUnsafeBufferHandling \
+		-enable-checker unix \
+		${MAKE} clean all )
 
 cppcheck: .PHONY
+#.for _f in ${SRCS} ${HDRS}
 	${CPPCHECK} --enable=all --inconclusive --check-level=exhaustive --force --error-exitcode=1 \
 		--language=c --std=c99 --platform=unix64 \
 		--suppress=missingIncludeSystem \
-		--suppress=checkersReport ${SRCS:M*.c}
+		--suppress=checkersReport ${SRCS} ${HDRS}
+#.endfor
+
+bear: .PHONY compile_commands.json
+
+compile_commands.json: ${HDRS} ${SRCS}
+	( bear --output ${.TARGET} -- ${MAKE} clean all )
+
+clang-tidy: .PHONY compile_commands.json
+#	${CLANG_TIDY} -p build -checks='clang-analyzer-*,bugprone-*,cert-*,misc-*' main.c
+#	${CLANG_TIDY} -p build \
+#		-checks='*' \
+#		-checks='clang-analyzer-*,bugprone-*,cert-*,misc-*,performance-*,portability-*' \
+#		--header-filter='.*' \
+#		--system-headers \
+#		--warnings-as-errors='*' \
+#		${SRCS}
+.for _f in ${SRCS}
+	${CLANG_TIDY} \
+		-p ${.CURDIR} \
+		-checks='${CLANG_TIDY_CHECKS}' \
+		--header-filter='^${.CURDIR}/.*' \
+		--warnings-as-errors='*' \
+		${_f}
+.endfor
 
 .sinclude "BSDmakefile.local"
 .include <bsd.prog.mk>

@@ -119,8 +119,6 @@
 #include "scr.h"
 
 #include <fcntl.h>
-#include <setjmp.h>
-#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -152,6 +150,7 @@ static int beepflag;
 static int prevattr;
 
 static short ctab[16], btab[16];
+#define COLOR_SIZE 256
 static char *colorbuf, *colorp;
 static char outbuf[OUTBUFSZ], *outptr = outbuf;
 
@@ -291,8 +290,8 @@ int VInit(void)
         COLS = strtol(p, 0, 0);
 #ifdef TIOCGWINSZ
     {
-        static struct winsize ws;
-        if (ioctl(0, TIOCGWINSZ, &ws) >= 0) {
+        static struct winsize ws;             /* NOLINT(misc-include-cleaner) */
+        if (ioctl(0, TIOCGWINSZ, &ws) >= 0) { /* NOLINT(misc-include-cleaner) */
             if (ws.ws_row > 0)
                 LINES = ws.ws_row;
             if (ws.ws_col > 0)
@@ -906,32 +905,38 @@ void VPutString(const char *str)
 
 static char *makecolor(int c, int b)
 {
-    register char *p = colorp;
+    char *p          = colorp;
+    size_t remaining = COLOR_SIZE;
+    int n;
 
-    if (C2) {
-        strcpy(colorp, CapGoto(CF, b, c));
-        while (*colorp++)
-            ;
-    } else {
-#if 1
-        if (c > 8) {
-            strcpy(colorp, "\33[1m");
-            while (*colorp++)
-                ;
-        } else {
-            strcpy(colorp, "\33[0m");
-            while (*colorp++)
-                ;
-        }
-#endif
-        strcpy(--colorp, CapGoto(CF, 0, c % 8));
-        while (*colorp++)
-            ;
-        strcpy(--colorp, CapGoto(CB, 0, b));
-        while (*colorp++)
-            ;
+    if (!C2) {
+        n = snprintf(colorp, remaining, "%s", c > 8 ? "\33[1m" : "\33[0m");
+        if (n < 0)
+            return p;
+
+        n = (size_t)n < remaining ? n : (int)(remaining - 1);
+        colorp += n;
+        remaining -= n;
     }
-    return (p);
+
+    n = snprintf(colorp, remaining, "%s", CapGoto(CF, C2 ? b : 0, C2 ? c : c % 8));
+    if (n < 0)
+        return p;
+
+    n = (size_t)n < remaining ? n : (int)(remaining - 1);
+    colorp += n;
+    remaining -= n;
+
+    if (!C2) {
+        n = snprintf(colorp, remaining, "%s", CapGoto(CB, 0, b));
+        if (n < 0)
+            return p;
+
+        n = (size_t)n < remaining ? n : (int)(remaining - 1);
+        colorp += n;
+    }
+
+    return p;
 }
 
 static void initcolor(void)
@@ -985,7 +990,7 @@ void VSetPalette(int n, int nb, int nr, int nrb, int b, int bb, int br, int brb,
     NS = NR = BS = BR = DS = DR = 0;
     if (colorp)
         free(colorbuf);
-    colorp = colorbuf = malloc(256);
+    colorp = colorbuf = malloc(COLOR_SIZE);
     NS                = makecolor(ctab[n], btab[nb]);   /* NORMAL - bright green on black */
     NR                = makecolor(ctab[nr], btab[nrb]); /* REVERSE NORMAL - black on bright green */
     if (ctab[b] < 0 || ctab[br] < 0 || btab[bb] < 0 || btab[brb] < 0)
@@ -1352,13 +1357,26 @@ BOX *VGetBox(int y, int x, int ny, int nx)
     register int xx, yy;
     register short *p, *q;
     BOX *box;
+    size_t memsz;
 
-    box      = (BOX *)malloc((int)(sizeof(BOX)));
+    if (ny <= 0 || nx <= 0)
+        return (0);
+    if (y < 0 || x < 0 || y + ny > LINES || x + nx > COLS)
+        return (0);
+
+    box = (BOX *)malloc((int)(sizeof(BOX)));
+    if (!box)
+        return (0);
     box->y   = y;
     box->x   = x;
     box->ny  = ny;
     box->nx  = nx;
-    box->mem = (short *)malloc((int)(ny * nx * sizeof(short)));
+    memsz    = (size_t)ny * (size_t)nx * sizeof(short);
+    box->mem = (short *)malloc(memsz);
+    if (!box->mem) {
+        free(box);
+        return (0);
+    }
 
     for (yy = 0; yy < ny; ++yy) {
         p = &VScreen.y[yy + y][x];
@@ -1470,26 +1488,26 @@ void VDrawBox(int r, int c, int nr, int nc)
     VCorner(r + nr - 1, c + nc - 1, 9);
 }
 
-#define ADDSTR(a)                \
-    if (a) {                     \
-        strcpy(d, skipdelay(a)); \
-        while (*d)               \
-            ++d;                 \
+#define ADDSTR(a, n)                 \
+    if (a) {                         \
+        strlcpy(d, skipdelay(a), n); \
+        while (*d)                   \
+            ++d;                     \
     }
 
-#define ADDREVERSE(a, b) \
-    if (reverse == (a))  \
-        continue;        \
-    ADDSTR(b)            \
+#define ADDREVERSE(a, b, n) \
+    if (reverse == (a))     \
+        continue;           \
+    ADDSTR((b), (n))        \
     reverse = (a);
 
-#define ADDCOLOR(a, b, c)       \
-    if (bright == (a))          \
-        continue;               \
-    ADDSTR(reverse ? (b) : (c)) \
+#define ADDCOLOR(a, b, c, n)         \
+    if (bright == (a))               \
+        continue;                    \
+    ADDSTR(reverse ? (b) : (c), (n)) \
     bright = (a);
 
-void VExpandString(const char *s, char *d)
+void VExpandString(const char *s, char *d, size_t sz)
 {
     /* expand string s to d substituting \1, \2, \3, \16, \17 */
     register int c;
@@ -1501,19 +1519,19 @@ void VExpandString(const char *s, char *d)
     while ((c = *s++))
         switch (c) {
         case '\17':
-            ADDREVERSE(0, SE);
+            ADDREVERSE(0, SE, sz);
             break;
         case '\16':
-            ADDREVERSE(1, SO);
+            ADDREVERSE(1, SO, sz);
             break;
         case '\1':
-            ADDCOLOR(2, DR, DS);
+            ADDCOLOR(2, DR, DS, sz);
             break;
         case '\2':
-            ADDCOLOR(0, NR, NS);
+            ADDCOLOR(0, NR, NS, sz);
             break;
         case '\3':
-            ADDCOLOR(1, BR, BS);
+            ADDCOLOR(1, BR, BS, sz);
             break;
         default:
             *d++ = c;
@@ -1525,11 +1543,16 @@ void VExpandString(const char *s, char *d)
 void VPrint(const char *fmt, ...)
 {
     char buf[512];
-    va_list ap;
+    va_list ap; /* NOLINT(misc-include-cleaner) */
+    int n;
+
+    buf[0] = 0;
 
     va_start(ap, fmt);
-    vsprintf(buf, fmt, ap);
+    n = vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
+    if (n < 0)
+        return;
     VPutString(buf);
 }
 

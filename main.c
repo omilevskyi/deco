@@ -2,7 +2,6 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
-#include <sys/types.h>
 #include <unistd.h>
 
 #include "deco.h"
@@ -434,6 +433,8 @@ static void doscrreg(int c)
         setstatus();
         draw();
         return;
+    default:
+        return;
     }
     drawdir(cur, 1);
 }
@@ -464,6 +465,8 @@ static void docmdreg(int c)
         return;
     case meta('p'): /* prev page */
         prevcmd();
+        return;
+    default:
         return;
     }
 }
@@ -505,7 +508,7 @@ static void execute(void)
         break;
     case S_IFREG:
         if (file->execable)
-            strcpy(command, file->name);
+            strlcpy(command, file->name, CMDLEN);
         else
             excommand(command, file->name);
         cpos = strlen(command);

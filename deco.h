@@ -10,6 +10,9 @@
 
 #define CMDLEN 512 /* length of command string */
 
+#define EXFILE ".deco"
+#define UMFILE ".menu"
+
 struct dir;
 struct file;
 struct menu;
@@ -71,9 +74,8 @@ void error(const char *s, ...);
 void message(const char *name, const char *s, ...);
 int setdir(struct dir *d, const char *dirname);
 void hidecursor(void);
-int getchoice(
-    int bold, const char *head, const char *msg, const char *mesg2, const char *c1, const char *c2,
-    const char *c3);
+int getchoice(int bold, const char *head, const char *msg, const char *mesg2, const char *c1,
+              const char *c2, const char *c3);
 char *username(int u);
 char *groupname(int g);
 void sigign(void);
@@ -100,7 +102,6 @@ int search(char *str, int l, int c, int *pline, int *pcol);
 void runhelp(const char *name);
 char *getstring(int w, char *str, const char *head, const char *mesg);
 void endmesg(void);
-char *mdup(const char *s);
 int pagelen(int f);
 char *getwstring(int w, char *str, const char *head, const char *mesg);
 void syscmd(const char *s);
@@ -123,6 +124,25 @@ void mvcaddstr(int r, int c, const char *s);
 void inscmd(int key);
 int quote(void);
 void fullscreen(int k, int sk);
+void switchalign(int k, int sk);
+void switchhidden(int k, int sk);
+void redraw(int k, int sk);
+void setfull(int k, int sk);
+void setsort(int k, int sk);
+void settypesort(int k, int sk);
+void setrevsort(int k, int sk);
+void setviewname(int k, int sk);
+void setshellname(int k, int sk);
+void seteditname(int k, int sk);
+void viewinfo(int k, int sk);
+void editinfo(int k, int sk);
+void shell(int k, int sk);
+void makelink(int k, int sk);
+#ifdef S_IFLNK
+void makeslink(int k, int sk);
+#endif
+void setpattern(int k, int sk);
+void cmpdir(int k, int sk);
 int tagged(void);
 void draw(void);
 void drawbanners(void);
@@ -147,7 +167,7 @@ void swappanels(void);
 void copy(void);
 void renmove(void);
 void makedir(void);
-void delete(void);
+void delete (void);
 void findname(void);
 void tagall(void);
 void untagall(void);

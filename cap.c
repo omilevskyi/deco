@@ -18,24 +18,17 @@
  */
 /* #define DEBUG */
 
-#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <termcap.h>
-#include <unistd.h>
 
 #include "deco.h"
 #include "env.h"
 #include "scr.h"
 
-#define BUFSIZ        2048 /* max length of termcap entry */
+#define CAP_BUFSIZE   2048 /* max length of termcap entry */
 #define MAXRETURNSIZE 64   /* max length of CapGoto string */
 #define ERR(c)        (c)
-#define TPARMERR(c)        \
-    {                      \
-        strcpy(outp, (c)); \
-        return;            \
-    }
 
 static const char *tname; /* terminal name */
 static char *tbuf;        /* terminal entry buffer */
@@ -47,7 +40,8 @@ struct CapPool {
 
 static struct CapPool *cap_pool;
 
-static void sysvgoto(char *outp, const char *cp, int p1, int p2);
+static void tparmerr(char *outp, const char *msg, const char *outend);
+static void sysvgoto(char *outp, const char *cp, int p1, int p2, const char *outend);
 
 /*
  * Get an entry for terminal name in buffer bp,
@@ -58,7 +52,8 @@ int CapInit(char *bp)
 {
     if (tbuf)
         return (1);
-    if (!(tname = EnvGet("TERM")))
+    tname = EnvGet("TERM");
+    if (!tname)
         tname = "unknown";
     if (tgetent(bp, tname) <= 0)
         return (0);
@@ -68,14 +63,15 @@ int CapInit(char *bp)
 
 void CapGet(struct CapTab *t)
 {
-    char *area, *begarea, *val;
+    char *area, *begarea;
+    const char *val;
     struct CapPool *pool;
     size_t poolsz;
     struct CapTab *p;
 
     if (!tbuf)
         return;
-    area = begarea = malloc(BUFSIZ);
+    area = begarea = malloc(CAP_BUFSIZE);
     if (!area)
         return;
     for (p = t; p->tname[0]; ++p)
@@ -86,13 +82,15 @@ void CapGet(struct CapTab *t)
                 *(p->ti) = 0;
             break;
         case CAPFLG:
-            *(p->tc) = tgetflag(p->tname);
+            *(p->tc) = (char)tgetflag(p->tname);
             break;
         case CAPSTR:
             val = tgetstr(p->tname, &area);
             if (val) {
                 *(p->ts) = val;
             }
+            break;
+        default:
             break;
         }
     poolsz = (size_t)(area - begarea);
@@ -160,24 +158,28 @@ const char *CapGoto(const char *CM, int destcol, int destline)
     register int c, which, oncol;
     static char result[MAXRETURNSIZE];
 
+    cp = CM;
+    if (!cp) {
+#ifdef DEBUG
+        printf("CM='%s'\n", "(null)");
+#endif
+        return "";
+    }
 #ifdef DEBUG
     printf("CM='%s'\n", CM);
 #endif
-    cp = CM;
-    if (!cp)
-        return "";
     dp    = result;
     oncol = 0;
     which = destline;
-    while ((c = *cp++)) {
+    while ((c = (unsigned char)*cp++) != '\0') {
         if (c != '%') {
-            *dp++ = c;
+            *dp++ = (char)c;
             continue;
         }
-        switch (c = *cp++) {
+        switch (c = (unsigned char)*cp++) {
         case 'n':
-            destcol ^= 0140;
-            destline ^= 0140;
+            destcol  = (int)((unsigned int)destcol ^ 0140U);
+            destline = (int)((unsigned int)destline ^ 0140U);
             goto setwhich;
         case 'd':
             if (which < 10)
@@ -186,14 +188,14 @@ const char *CapGoto(const char *CM, int destcol, int destline)
                 goto two;
             /* fall into... */
         case '3':
-            *dp++ = (which / 100) | '0';
+            *dp++ = (char)(which / 100 + '0');
             which %= 100;
             /* fall into... */
         case '2':
         two:
-            *dp++ = which / 10 | '0';
+            *dp++ = (char)(which / 10 + '0');
         one:
-            *dp++ = which % 10 | '0';
+            *dp++ = (char)(which % 10 + '0');
         swap:
             oncol = 1 - oncol;
         setwhich:
@@ -209,7 +211,7 @@ const char *CapGoto(const char *CM, int destcol, int destline)
             which += *cp++;
             /* fall into... */
         case '.':
-            *dp++ = which;
+            *dp++ = (char)which;
             goto swap;
         case 'r':
             oncol = 1;
@@ -220,15 +222,15 @@ const char *CapGoto(const char *CM, int destcol, int destline)
             which++;
             continue;
         case '%':
-            *dp++ = c;
+            *dp++ = (char)c;
             continue;
         case '/':
-            c     = *cp;
-            *dp++ = which / c | '0';
+            c     = (unsigned char)*cp;
+            *dp++ = (char)(which / c + '0');
             which %= *cp++;
             continue;
         case 'B':
-            which = (which / 10 << 4) + which % 10;
+            which = (int)((unsigned int)(which / 10) << 4U) + which % 10;
             continue;
         case 'D':
             which = which - 2 * (which % 16);
@@ -239,7 +241,7 @@ const char *CapGoto(const char *CM, int destcol, int destline)
         case '{':
         case '?':
             /* string is in tparm format... */
-            sysvgoto(dp, cp - 2, destline, destcol);
+            sysvgoto(dp, cp - 2, destline, destcol, result + sizeof(result));
             return (result);
         default:
             return "bad capgoto";
@@ -254,9 +256,10 @@ static const char *branchto(register const char *cp, int to)
     register int c, level;
 
     level = 0;
-    while ((c = *cp++)) {
+    while ((c = (unsigned char)*cp++) != '\0') {
         if (c == '%') {
-            if ((c = *cp++) == to || c == ';') {
+            c = (unsigned char)*cp++;
+            if (c == to || c == ';') {
                 if (level == 0) {
                     return cp;
                 }
@@ -301,33 +304,39 @@ static const char *branchto(register const char *cp, int to)
  *
  * all other characters are ``self-inserting''.  %% gets % output.
  */
-static void sysvgoto(register char *outp, register const char *cp, int p1, int p2)
+static void sysvgoto(register char *outp, register const char *cp, int p1, int p2,
+                     const char *outend)
 {
     register int c, op;
     int vars[26], stack[10], top, sign;
 
 #define PUSH(i) (stack[++top] = (i))
 #define POP()   (stack[top--])
-#define NEED(n)           \
-    do {                  \
-        if (top < (n))    \
+#define TPARMERR(c)                  \
+    do {                             \
+        tparmerr(outp, (c), outend); \
+        return;                      \
+    } while (0)
+#define NEED(n)                          \
+    do {                                 \
+        if (top < (n))                   \
             TPARMERR("stack underflow"); \
     } while (0)
 
     if (!cp)
         TPARMERR("null arg");
-    top = 0;
+    top      = 0;
     stack[0] = 0;
     memset(vars, 0, sizeof(vars));
-    while ((c = *cp++)) {
+    while ((c = (unsigned char)*cp++) != '\0') {
         if (c != '%') {
-            *outp++ = c;
+            *outp++ = (char)c;
             continue;
         }
         op = top >= 0 ? stack[top] : 0;
         if (*cp == '0')
             ++cp;
-        switch (c = *cp++) {
+        switch (c = (unsigned char)*cp++) {
         case 'd': /* PRINTING CASES */
             if (op < 10)
                 goto one;
@@ -338,7 +347,7 @@ static void sysvgoto(register char *outp, register const char *cp, int p1, int p
         three:
             if (c == '3' && *cp++ != 'd')
                 TPARMERR("bad char after %3");
-            *outp++ = (op / 100) | '0';
+            *outp++ = (char)(op / 100 + '0');
             op %= 100;
             /* fall into... */
         case '2':
@@ -347,19 +356,19 @@ static void sysvgoto(register char *outp, register const char *cp, int p1, int p
             if (c == '2' && *cp++ != 'd')
                 TPARMERR("bad char after %2");
         two:
-            *outp++ = op / 10 | '0';
+            *outp++ = (char)(op / 10 + '0');
         one:
-            *outp++ = op % 10 | '0';
+            *outp++ = (char)(op % 10 + '0');
             NEED(1);
             (void)POP();
             continue;
         case 'c':
-            *outp++ = op;
+            *outp++ = (char)op;
             NEED(1);
             (void)POP();
             break;
         case '%':
-            *outp++ = c;
+            *outp++ = (char)c;
             break;
         /*
          * %i: shorthand for increment first two parms.
@@ -390,8 +399,8 @@ static void sysvgoto(register char *outp, register const char *cp, int p1, int p
             PUSH(vars[*cp++ - 'a']);
             break;
         case '\'': /* %'c' : character constant */
-            PUSH(*cp++);
-            if (*cp++ != '\'')
+            PUSH((unsigned char)*cp++);
+            if ((unsigned char)*cp++ != '\'')
                 TPARMERR("missing closing quote");
             break;
         case '{': /* %{nn} : integer constant.  */
@@ -402,7 +411,7 @@ static void sysvgoto(register char *outp, register const char *cp, int p1, int p
                 cp++;
             } else if (*cp == '+')
                 cp++;
-            while ((c = *cp++) >= '0' && c <= '9') {
+            while ((c = (unsigned char)*cp++) >= '0' && c <= '9') {
                 op = 10 * op + c - '0';
             }
             if (c != '}')
@@ -448,19 +457,19 @@ static void sysvgoto(register char *outp, register const char *cp, int p1, int p
             NEED(2);
             c  = POP();
             op = POP();
-            PUSH(op & c);
+            PUSH((int)((unsigned int)op & (unsigned int)c));
             break;
         case '|':
             NEED(2);
             c  = POP();
             op = POP();
-            PUSH(op | c);
+            PUSH((int)((unsigned int)op | (unsigned int)c));
             break;
         case '^':
             NEED(2);
             c  = POP();
             op = POP();
-            PUSH(op ^ c);
+            PUSH((int)((unsigned int)op ^ (unsigned int)c));
             break;
         case '=':
             NEED(2);
@@ -487,7 +496,7 @@ static void sysvgoto(register char *outp, register const char *cp, int p1, int p
             break;
         case '~':
             NEED(1);
-            stack[top] = ~stack[top];
+            stack[top] = (int)(~(unsigned int)stack[top]);
             break;
         /* Sorry, no unary minus, because minus is binary. */
         /*
@@ -512,4 +521,11 @@ static void sysvgoto(register char *outp, register const char *cp, int p1, int p
         }
     }
     *outp = 0;
+}
+
+static void tparmerr(char *outp, const char *msg, const char *outend)
+{
+    if (outp >= outend)
+        return;
+    (void)strlcpy(outp, msg, (size_t)(outend - outp));
 }

@@ -107,7 +107,7 @@ static int textview(const char *filename)
 
                 if (!(p = getstring(SEARCHSZ - 1, viewsrch, " Search ", "Search for the string")))
                     continue;
-                strcpy(viewsrch, p);
+                strlcpy(viewsrch, p, sizeof(viewsrch));
                 if (sline < 0) {
                     sline = baseline;
                     soff  = offset(baseline, basecol) - 1;

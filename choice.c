@@ -7,12 +7,12 @@
 #include "scr.h"
 
 #define SWAP(a, b)      \
-    {                   \
+    do {                \
         register int t; \
-        t = a;          \
-        a = b;          \
-        b = t;          \
-    }
+        t   = (a);      \
+        (a) = (b);      \
+        (b) = t;        \
+    } while (0)
 
 struct choice {
     const char *name;
@@ -33,10 +33,11 @@ static int menuchoice(void);
 void error(const char *s, ...)
 {
     char buf[100];
-    va_list ap;
+    va_list ap; /* NOLINT(misc-include-cleaner) */
 
     va_start(ap, s);
-    vsprintf(buf, s, ap);
+    if (vsnprintf(buf, sizeof(buf), s, ap) < 0)
+        buf[0] = 0;
     va_end(ap);
     getchoice(1, " Error ", buf, 0, " Ok ", 0, 0);
 }
@@ -47,7 +48,8 @@ void message(const char *name, const char *s, ...)
     va_list ap;
 
     va_start(ap, s);
-    vsprintf(buf, s, ap);
+    if (vsnprintf(buf, sizeof(buf), s, ap) < 0)
+        buf[0] = 0;
     va_end(ap);
     getchoice(0, name, buf, 0, 0, 0, 0);
 }
@@ -68,9 +70,8 @@ int getchoice(int bold, const char *head, const char *msg, const char *mesg2, co
     BOX *box;
     char mesg[67];
 
-    strncpy(mesg, msg, sizeof(mesg));
-    mesg[sizeof(mesg) - 1] = 0;
-    w                      = strlen(mesg);
+    (void)strlcpy(mesg, msg, sizeof(mesg));
+    w = strlen(mesg);
     if (mesg2) {
         len = strlen(mesg2);
         if (len > w)
@@ -239,15 +240,19 @@ static char *editstring(int r, int c, int w, char *str, int cp)
                 continue;
             }
             if (firstkey) {
-                str[0] = key;
+                str[0] = (char)key;
                 str[1] = 0;
                 cp     = 1;
                 continue;
             }
-            for (k = cp; str[k]; ++k)
-                SWAP(key, str[k]);
-            str[k] = key;
-            str[w] = str[k + 1] = 0;
+            for (k = cp; str[k] != '\0'; ++k)
+                ;
+            if (k >= w - 1)
+                k = w - 1;
+            for (; k > cp; --k)
+                str[k] = str[k - 1];
+            str[cp]    = (char)key;
+            str[w - 1] = '\0';
             /* fall through */
         case meta('r'): /* right */
             if (str[cp]) {
@@ -287,9 +292,8 @@ static char *editstring(int r, int c, int w, char *str, int cp)
         case DEL:
         case meta('b'): /* back space */
             if (cp) {
-                for (k = cp--; str[k]; ++k)
-                    str[k - 1] = str[k];
-                str[k - 1] = 0;
+                (void)memmove(str + cp - 1, str + cp, strlen(str + cp) + 1);
+                --cp;
             }
             continue;
         case cntrl('G'): /* delete */
@@ -334,7 +338,7 @@ char *getstring(int w, char *str, const char *head, const char *mesg)
     VStandEnd();
     VSetNormal();
 
-    strncpy(buf, str ? str : "", 80);
+    (void)strlcpy(buf, str ? str : "", sizeof(buf));
 
     str = editstring(r + 2, c + 2, w - 4, buf, 0);
     VUngetBox(box);
@@ -374,7 +378,7 @@ char *getwstring(int w, char *str, const char *head, const char *mesg)
     VStandEnd();
     VSetNormal();
 
-    strncpy(buf, str ? str : "", 80);
+    (void)strlcpy(buf, str ? str : "", sizeof(buf));
 
     str = editstring(r + 2, c + 2, w - 4, buf, 1);
     VUngetBox(box);

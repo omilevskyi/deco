@@ -156,10 +156,15 @@ void outerr(const char *s, ...)
     char buf[100];
     register char *p;
     va_list ap;
+    int n;
+
+    buf[0] = 0;
 
     va_start(ap, s);
-    vsprintf(buf, s, ap);
+    n = vsnprintf(buf, sizeof(buf), s, ap);
     va_end(ap);
+    if (n < 0)
+        return;
     for (p = buf; *p; ++p)
         if (*p == '\033')
             *p = '[';
@@ -179,7 +184,7 @@ void outerr(const char *s, ...)
  * [^a-z]  - symbol out of range
  * [!a-z]  - symbol out of range
  */
-int match(char *name, char *pat)
+int match(char *name, char *pat) // NOLINT(misc-no-recursion)
 {
     int ok, negate_range, matched;
 
@@ -227,13 +232,4 @@ int match(char *name, char *pat)
             break;
         }
     }
-}
-
-char *mdup(const char *s)
-{
-    char *p;
-
-    p = malloc(strlen(s) + 1);
-    strcpy(p, s);
-    return (p);
 }

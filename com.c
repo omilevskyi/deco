@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/param.h>
+#include <sys/signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -206,7 +208,7 @@ void nextcmd(void)
         return;
     }
     --hpos;
-    strcpy(command, history[hpos]);
+    strlcpy(command, history[hpos], sizeof(command));
     for (cpos = 0; command[cpos]; ++cpos)
         ;
 }
@@ -225,7 +227,7 @@ void prevcmd(void)
         return;
     if (!history[hpos])
         return;
-    strcpy(command, history[hpos]);
+    strlcpy(command, history[hpos], sizeof(command));
     for (cpos = 0; command[cpos]; ++cpos)
         ;
 }
@@ -260,7 +262,7 @@ static void histcmd(void) /* store command in history */
         history[n + 1] = history[n];
 
     /* create copy of command */
-    history[0] = mdup(command);
+    history[0] = strdup(command);
 }
 
 void jobcmd(int pid, const char *cmd) /* store command in job list */
@@ -279,7 +281,7 @@ void jobcmd(int pid, const char *cmd) /* store command in job list */
         job[n + 1] = job[n];
 
     /* create copy of command */
-    job[0].command = mdup(cmd);
+    job[0].command = strdup(cmd);
     job[0].pid     = pid;
 }
 
@@ -311,7 +313,7 @@ void execmd(int hit, int savhist)
         syscmd(command); /* execute command */
     if (hit) {
         sprintf(buf, "\7\1%s\3 > \2", cur->shortcwd);
-        VExpandString(buf, pr);
+        VExpandString(buf, pr, sizeof(pr));
         prompt = pr;
         VReopen();
         command[cpos = 0] = 0;
@@ -322,7 +324,7 @@ void execmd(int hit, int savhist)
             hpos = -1;
             if (mycmd(0) || mycmd2(0)) {
                 sprintf(buf, "\7\1%s\3 > \2", cur->shortcwd);
-                VExpandString(buf, pr);
+                VExpandString(buf, pr, sizeof(pr));
             } else {
                 VRestore();
                 syscmd(command);
@@ -629,7 +631,7 @@ static void jobmenu(void)
     VSync();
     VRestore(); /* restore terminal */
     sprintf(buf, "\1[%d]\2 %s\n", job[ch].pid, job[ch].command);
-    VExpandString(buf, buf2);
+    VExpandString(buf, buf2, sizeof(buf2));
     write(1, buf2, strlen(buf2));
 
     /* Put the job into foreground. */
@@ -749,7 +751,7 @@ void histmenu(void)
     }
     if (ch >= 0) {
         /* execute command from history */
-        strcpy(command, history[ch]);
+        strlcpy(command, history[ch], sizeof(command));
         cpos = strlen(command);
         if (command[0] && execit)
             execmd(1, 1);

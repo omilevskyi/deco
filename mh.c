@@ -14,8 +14,8 @@ menufunc settypesort, switchhidden;
 menufunc makeslink;
 #endif
 
-#define SM(name, key, exec)      { name, key, exec, 0, 0, 0 }
-#define MENU(name, key, submenu) { name, key, submenu, 0, 0, 0, 0, 0, 0 }
+#define SM(name, key, exec)      { name, exec, key, 0, 0, 0 }
+#define MENU(name, key, submenu) { name, submenu, 0, key, 0, 0, 0, 0, 0 }
 
 static struct submenu lmenu[] = {
     // clang-format off
@@ -209,6 +209,8 @@ static int tag(int k, int sk)
             return (left.typesort);
         case 'r':
             return (left.revsort);
+        default:
+            break;
         }
         break;
     case 'r':
@@ -243,6 +245,8 @@ static int tag(int k, int sk)
             return (right.typesort);
         case 'r':
             return (right.revsort);
+        default:
+            break;
         }
         break;
     case 'o':
@@ -263,7 +267,11 @@ static int tag(int k, int sk)
             return (useredit);
         case 'n':
             return (showhidden);
+        default:
+            break;
         }
+        break;
+    default:
         break;
     }
     return (0);

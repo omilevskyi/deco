@@ -42,8 +42,7 @@ static void initpw(void)
         if (pw->pw_uid == (uid_t)uid) {
             if (home != root)
                 free(home);
-            home = malloc(strlen(pw->pw_dir) + 1);
-            strcpy(home, pw->pw_dir);
+            home = strdup(pw->pw_dir);
         }
         for (tt = 0; tt < t; ++tt)
             if (uname[tt].key == (int)pw->pw_uid)
