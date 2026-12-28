@@ -14,19 +14,19 @@ static struct dir *cdir; /* drawed directory */
 
 static void draw1dir(struct dir *c);
 static void drawframe(int c, int view, int stawin);
-static void drawcwd(int col, char *wd);
-static void drawpat(int col, char *pat, int width);
+static void drawcwd(int col, const char *wd);
+static void drawpat(int col, const char *pat, int width);
 static void drawsdir(struct dir *c);
 static void drawstatus(int col, struct file *f, int view);
 static void drawpage(int col, struct file *c, int n, struct dir *d);
 static void drawfull(struct file *f, int tail);
-static void drawmode(char *m, int u, int g);
+static void drawmode(const char *m, int u, int g);
 static void drawtime(struct file *f);
 static void drawlong(struct file *f);
 static char *filnam(const char *p, int tail);
 static char *filnam_wide(const char *p);
 
-void draw()
+void draw(void)
 {
     if (visualwin) {
         drawbanners();
@@ -48,7 +48,7 @@ void drawdir(struct dir *c, int statusflag) /* redraw window */
     }
 }
 
-void drawbanners()
+void drawbanners(void)
 {
     register int i;
     register char *curtime;
@@ -181,7 +181,7 @@ static void draw1dir(struct dir *c) /* redraw window */
     drawstatus(BASECOL(c), &c->cat[c->curfile], c->view);
 }
 
-void drawcursor()
+void drawcursor(void)
 {
     register int col, line, w;
 
@@ -232,7 +232,7 @@ void drawcursor()
     drawstatus(BASECOL(cur), &cur->cat[cur->curfile], cur->view);
 }
 
-void undrawcursor()
+void undrawcursor(void)
 {
     if (cbox) {
         VUngetBox(cbox);
@@ -326,7 +326,7 @@ static void drawframe(int c, int view, int stawin)
     VSetNormal();
 }
 
-static void drawcwd(int col, char *wd)
+static void drawcwd(int col, const char *wd)
 {
     register int len;
 
@@ -338,7 +338,7 @@ static void drawcwd(int col, char *wd)
     VMPutString(1, col + (39 - len) / 2, wd);
 }
 
-static void drawpat(int col, char *pat, int width)
+static void drawpat(int col, const char *pat, int width)
 {
     col += width - strlen(pat) - 1;
     VMove(H + 4, col);
@@ -487,7 +487,7 @@ static void drawfull(struct file *f, int tail)
     drawmode(filemode((int)f->mode), (int)f->uid, (int)f->gid);
 }
 
-static void drawmode(char *m, int file_uid, int file_gid)
+static void drawmode(const char *m, int file_uid, int file_gid)
 {
     int u, g;
 

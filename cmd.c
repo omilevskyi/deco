@@ -2,10 +2,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <unistd.h>
 
 #include "deco.h"
 #include "dir.h"
@@ -17,20 +16,53 @@
 
 #define MAXARGV 400
 
-static char shname[]     = "sh";
-static char cshname[]    = "csh";
-static char shabsname[]  = "/bin/sh";
-static char cshabsname[] = "/bin/csh";
+static char shname[]       = "sh";
+static char cshname[]      = "csh";
+static char shabsname[]    = "/bin/sh";
+static char cshabsname[]   = "/bin/csh";
+static char cpabsname[]    = "/bin/cp";
+static char cpname[]       = "cp";
+static char lnabsname[]    = "/bin/ln";
+static char lnname[]       = "ln";
+static char mvabsname[]    = "/bin/mv";
+static char mvname[]       = "mv";
+static char mkdirabsname[] = "/bin/mkdir";
+static char mkdirname[]    = "mkdir";
+static char rmdirabsname[] = "/bin/rmdir";
+static char rmdirname[]    = "rmdir";
+static char optforce[]     = "-f";
+static char optpreserve[]  = "-p";
+static char optsymlink[]   = "-s";
 
 int usecshell;
 int useredit, userview;
 int showhidden = 1;
 char editname[40], viewname[40];
 
-static int metas(char *s);
+void switchalign(int k, int sk);
+void switchhidden(int k, int sk);
+void redraw(int k, int sk);
+void setfull(int k, int sk);
+void setsort(int k, int sk);
+void settypesort(int k, int sk);
+void setrevsort(int k, int sk);
+void setviewname(int k, int sk);
+void setshellname(int k, int sk);
+void seteditname(int k, int sk);
+void viewinfo(int k, int sk);
+void editinfo(int k, int sk);
+void shell(int k, int sk);
+void makelink(int k, int sk);
+#ifdef S_IFLNK
+void makeslink(int k, int sk);
+#endif
+void setpattern(int k, int sk);
+void cmpdir(int k, int sk);
+
+static int metas(const char *s);
 static int cmpfil(char *d1, char *f1, char *d2, char *f2);
 
-char *sysmsg[] = {
+static const char *sysmsg[] = {
     0,
     "Hangup",              /* SIGHUP  1  hangup */
     "Interrupt",           /* SIGINT  2  interrupt (rubout) */
@@ -49,41 +81,45 @@ char *sysmsg[] = {
     "Terminated",          /* SIGTERM 15 software termination signal from kill */
 };
 
-int numsysmsg = (sizeof sysmsg / sizeof sysmsg[0]);
+static const int numsysmsg = (sizeof sysmsg / sizeof sysmsg[0]);
 
 /* ARGSUSED */
 
 void directory(int k, int sk)
 {
+    (void)k;
     setdir(cur, sk == 'r' ? "/" : home);
 }
 
-void switchalign(int k)
+void switchalign(int k, int sk)
 {
+    (void)sk;
     struct dir *d = k == 'l' ? &left : &right;
 
     d->alignext ^= 1;
 }
 
-void switchcmdreg()
+void switchcmdreg(void)
 {
     cmdreg ^= 1;
 }
 
-void switchhidden()
+void switchhidden(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     showhidden ^= 1;
     setdir(cur == &left ? &right : &left, 0);
     setdir(cur, 0);
 }
 
-void switchpanels()
+void switchpanels(void)
 {
     cur = cur == &left ? &right : &left;
     chdir(cur->cwd);
 }
 
-void setstatus()
+void setstatus(void)
 {
     if (cur == &left)
         right.status ^= 1;
@@ -93,6 +129,8 @@ void setstatus()
 
 void fullscreen(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     VClearBox(1, 0, LINES - 2, 80);
     if (H == LINES / 2 - 1)
         H = LINES - 7;
@@ -104,13 +142,16 @@ void fullscreen(int k, int sk)
         right.topfile += H;
 }
 
-void redraw()
+void redraw(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     VRedraw();
 }
 
 void reread(int k, int sk)
 {
+    (void)sk;
     struct dir *d = k == 'l' ? &left : &right;
     register char *p;
 
@@ -125,7 +166,7 @@ void reread(int k, int sk)
     chdir(cur->cwd);
 }
 
-void setdwid()
+void setdwid(void)
 {
     VClearBox(1, 0, LINES - 2, 80);
     widewin ^= 1;
@@ -189,8 +230,9 @@ void setsort(int k, int sk)
     chdir(cur->cwd);
 }
 
-void settypesort(int k)
+void settypesort(int k, int sk)
 {
+    (void)sk;
     register struct dir *c = k == 'l' ? &left : &right;
 
     c->typesort ^= 1;
@@ -198,8 +240,9 @@ void settypesort(int k)
     chdir(cur->cwd);
 }
 
-void setrevsort(int k)
+void setrevsort(int k, int sk)
 {
+    (void)sk;
     register struct dir *c = k == 'l' ? &left : &right;
 
     c->revsort ^= 1;
@@ -207,8 +250,10 @@ void setrevsort(int k)
     chdir(cur->cwd);
 }
 
-void setviewname()
+void setviewname(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     register char *p;
 
     switch (getchoice(0, " View ", "Select which viewer to use for F3:", 0, " Built-in ",
@@ -227,8 +272,10 @@ void setviewname()
     userview     = 1;
 }
 
-void setshellname()
+void setshellname(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     switch (getchoice(0, " Shell ", "Select which shell to use:", 0, " Shell ", " Cshell ", 0)) {
     case 0:
         usecshell = 0;
@@ -239,8 +286,10 @@ void setshellname()
     }
 }
 
-void seteditname()
+void seteditname(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     register char *p;
 
     switch (getchoice(0, " Edit ", "Select which editor to use for F4:", 0, " Built-in ",
@@ -259,7 +308,7 @@ void seteditname()
     useredit     = 1;
 }
 
-void view()
+void view(void)
 {
     char buf[80];
     register char *name = cur->cat[cur->curfile].name;
@@ -285,8 +334,10 @@ void view()
     close(d);
 }
 
-void viewinfo()
+void viewinfo(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     char buf[80];
     char name[5000];
     register int d;
@@ -312,10 +363,10 @@ void viewinfo()
     close(d);
 }
 
-static void editfnam(char *name)
+static void editfnam(const char *name)
 {
     register int d;
-    register char *p;
+    register const char *p;
     char buf[80];
     struct stat st;
 
@@ -357,7 +408,7 @@ static void editfnam(char *name)
     close(d);
 }
 
-void edit()
+void edit(void)
 {
     register char *name = cur->cat[cur->curfile].name;
     char namebuf[50];
@@ -373,15 +424,17 @@ void edit()
     editfnam(name);
 }
 
-void editinfo()
+void editinfo(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     char name[5000];
 
     snprintf(name, sizeof(name), "%s/.info/%s", cur->cwd, cur->cat[cur->curfile].name);
     editfnam(name);
 }
 
-void menuedit()
+void menuedit(void)
 {
     char buf[80];
 
@@ -398,7 +451,7 @@ void menuedit()
     }
 }
 
-void extedit()
+void extedit(void)
 {
     char buf[80];
 
@@ -407,7 +460,7 @@ void extedit()
     editfnam(buf);
 }
 
-void quit()
+void quit(void)
 {
     int choice;
 
@@ -428,7 +481,7 @@ void quit()
     /* else stay here */
 }
 
-void quitdeco()
+void quitdeco(void)
 {
     VMove(LINES - 1, 0);
     VClearLine();
@@ -437,7 +490,7 @@ void quitdeco()
     exit(0);
 }
 
-void swappanels()
+void swappanels(void)
 {
     struct dir dir;
     int ro, lo;
@@ -454,8 +507,10 @@ void swappanels()
     cur            = (cur == &left ? &right : &left);
 }
 
-void shell()
+void shell(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     /* run shell */
     VClear();
     VSync();
@@ -467,7 +522,7 @@ void shell()
     setdir(cur, 0);
 }
 
-int tagged()
+int tagged(void)
 {
     register int i, n;
 
@@ -477,7 +532,7 @@ int tagged()
     return (n);
 }
 
-void copy()
+void copy(void)
 {
     char buf[80];
     char *name;
@@ -529,7 +584,7 @@ void copy()
             return;
         }
         message(" Copy ", "Copying %d file%s to %s ...", c, c > 1 ? "s" : "", name);
-        done = rundone("/bin/cp", "cp", "-f", "-p");
+        done = rundone(cpabsname, cpname, optforce, optpreserve);
         if (done) {
             endmesg();
             message(" Copy ", "Done");
@@ -555,7 +610,7 @@ void copy()
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, "/bin/cp", "cp", "-f", "-p", p->name, name, NULL)) {
+        if (runl(1, cpabsname, cpname, optforce, optpreserve, p->name, name, NULL)) {
             error("Cannot copy %s to %s", p->name, name);
             return;
         }
@@ -564,8 +619,10 @@ void copy()
     setdir(cur, 0);
 }
 
-void makelink()
+void makelink(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     char buf[80];
     char *name;
     register struct file *p;
@@ -598,7 +655,7 @@ void makelink()
                 p->tag = 0;
             }
         message(" Link ", "Linking %d file%s to %s ...", c, c > 1 ? "s" : "", name);
-        done = rundone("/bin/ln", "ln", "-f", 0);
+        done = rundone(lnabsname, lnname, optforce, 0);
         if (done) {
             endmesg();
             message(" Link ", "Done");
@@ -624,7 +681,7 @@ void makelink()
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, "/bin/ln", "ln", "-f", p->name, name, NULL)) {
+        if (runl(1, lnabsname, lnname, optforce, p->name, name, NULL)) {
             error("Cannot link %s to %s", p->name, name);
             return;
         }
@@ -634,8 +691,10 @@ void makelink()
 }
 
 #ifdef S_IFLNK
-void makeslink()
+void makeslink(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     char buf[80];
     char *name;
     register struct file *p;
@@ -668,7 +727,7 @@ void makeslink()
                 p->tag = 0;
             }
         message(" Symlink ", "Linking %d file%s to %s ...", c, c > 1 ? "s" : "", name);
-        done = rundone("/bin/ln", "ln", "-s", "-f");
+        done = rundone(lnabsname, lnname, optsymlink, optforce);
         if (done) {
             endmesg();
             message(" Symlink ", "Done");
@@ -694,7 +753,7 @@ void makeslink()
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, "/bin/ln", "ln", "-s", "-f", p->name, name, NULL)) {
+        if (runl(1, lnabsname, lnname, optsymlink, optforce, p->name, name, NULL)) {
             error("Cannot symlink %s to %s", p->name, name);
             return;
         }
@@ -704,7 +763,7 @@ void makeslink()
 }
 #endif /* S_IFLNK */
 
-void renmove()
+void renmove(void)
 {
     char buf[MAXPATHLEN + 20];
     char *name = 0;
@@ -746,7 +805,7 @@ void renmove()
                 runarg(p->name);
             }
         message(" Move ", "Moving %d file%s to %s ...", c, c > 1 ? "s" : "", name);
-        done = rundone("/bin/mv", "mv", "-f", 0);
+        done = rundone(mvabsname, mvname, optforce, 0);
         if (done) {
             endmesg();
             message(" Move ", "Done");
@@ -771,7 +830,7 @@ void renmove()
             error("Directory %s exists", buf);
             return;
         }
-        if (runl(1, "/bin/mv", "mv", "-f", p->name, name, NULL)) {
+        if (runl(1, mvabsname, mvname, optforce, p->name, name, NULL)) {
             error("Cannot move %s to %s", p->name, name);
             return;
         }
@@ -792,7 +851,7 @@ void renmove()
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, "/bin/mv", "mv", "-f", p->name, name, NULL)) {
+        if (runl(1, mvabsname, mvname, optforce, p->name, name, NULL)) {
             error("Cannot move %s to %s", p->name, name);
             return;
         }
@@ -803,7 +862,7 @@ void renmove()
         findfile(cur, name);
 }
 
-void makedir()
+void makedir(void)
 {
     register char *p;
 
@@ -818,7 +877,7 @@ void makedir()
         error("Directory %s already exists", p);
         break;
     case 0:
-        if (runl(1, "/bin/mkdir", "mkdir", p, NULL)) {
+        if (runl(1, mkdirabsname, mkdirname, p, NULL)) {
             error("Cannot create directory %s", p);
             break;
         }
@@ -829,7 +888,7 @@ void makedir()
     }
 }
 
-void delete()
+void delete(void)
 {
     char buf[80];
     register struct file *p;
@@ -854,7 +913,7 @@ void delete()
         if (getchoice(0, " Delete ", "Do you wish to delete directory", p->name, " Delete ",
                       " Cancel ", 0))
             return;
-        if (runl(1, "/bin/rmdir", "rmdir", p->name, NULL)) {
+        if (runl(1, rmdirabsname, rmdirname, p->name, NULL)) {
             error("Cannot delete directory %s", p->name);
             return;
         }
@@ -872,13 +931,14 @@ void delete()
     setdir(cur, 0);
 }
 
-void findname()
+void findname(void)
 {
     register char *s, *q;
     register char *p;
     register struct file *f;
+    char empty[] = "";
 
-    if (!(p = getwstring(20, "", " Find file ", "Enter file name")) || !*p)
+    if (!(p = getwstring(20, empty, " Find file ", "Enter file name")) || !*p)
         return;
     for (f = cur->cat; f < cur->cat + cur->num; ++f) {
         s = p;
@@ -902,7 +962,7 @@ void findname()
     error("File not found");
 }
 
-void tagall()
+void tagall(void)
 {
     register char *p;
     register struct file *f;
@@ -920,7 +980,7 @@ void tagall()
     counttag(cur);
 }
 
-void untagall()
+void untagall(void)
 {
     register char *p;
     register struct file *f;
@@ -938,8 +998,9 @@ void untagall()
     counttag(cur);
 }
 
-void setpattern(int k)
+void setpattern(int k, int sk)
 {
+    (void)sk;
     struct dir *d = k == 'l' ? &left : &right;
     register char *p;
 
@@ -951,8 +1012,10 @@ void setpattern(int k)
     chdir(cur->cwd);
 }
 
-void cmpdir()
+void cmpdir(int k, int sk)
 {
+    (void)k;
+    (void)sk;
     register struct file *f, *of;
     register struct dir *d, *od;
     struct file *end, *oend;
@@ -1019,7 +1082,7 @@ breakloop:
     return (rez);
 }
 
-void syscmd(char *s)
+void syscmd(const char *s)
 {
     register int status, sig;
 
@@ -1055,7 +1118,7 @@ void syscmd(char *s)
 /*
  * Are there are any Shell meta-characters?
  */
-static int metas(char *s)
+static int metas(const char *s)
 {
     while (*s)
         switch (*s++) {
@@ -1083,9 +1146,10 @@ static int metas(char *s)
     return (0);
 }
 
-int doexec(char *str)
+int doexec(const char *str)
 {
-    register char *t;
+    char *t;
+    char *cmd;
     char *argv[MAXARGV + 1];
     register char **p;
     int status;
@@ -1094,11 +1158,10 @@ int doexec(char *str)
         ++str;
     if (!*str)
         return (-1); /* no command */
-    t = malloc(strlen(str) + 1);
-    strcpy(t, str);
-    str = t;
-    p   = argv;
-    for (t = str; *t;) {
+    cmd = malloc(strlen(str) + 1);
+    strcpy(cmd, str);
+    p = argv;
+    for (t = cmd; *t;) {
         if (p >= argv + MAXARGV) {
             error("%s: Too many arguments", str);
             break;
@@ -1111,7 +1174,7 @@ int doexec(char *str)
                 ;
     }
     *p     = 0;
-    status = runv(0, str, argv);
-    free(str);
+    status = runv(0, cmd, argv);
+    free(cmd);
     return (status);
 }

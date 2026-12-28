@@ -82,7 +82,10 @@ Test(ut, strtail_returns_tail_by_delimiter_and_width)
 
 Test(ut, strbcmp_accepts_exact_or_with_space_suffix_only)
 {
-    cr_assert(match("abc", "abc"), "sanity check for match helper");
+    char name[] = "abc";
+    char pat[]  = "abc";
+
+    cr_assert(match(name, pat), "sanity check for match helper");
     cr_assert(strbcmp("cmd arg", "cmd"));
     cr_assert(strbcmp("cmd", "cmd"));
     cr_assert_not(strbcmp("cmdarg", "cmd"));
@@ -91,12 +94,25 @@ Test(ut, strbcmp_accepts_exact_or_with_space_suffix_only)
 
 Test(ut, match_supports_wildcards_ranges_and_negation)
 {
-    cr_assert(match("notes.txt", "*.txt"));
-    cr_assert(match("a9", "a[0-9]"));
-    cr_assert(match("ab", "a?"));
-    cr_assert_not(match("ab", "a[!b]"));
-    cr_assert_not(match("main.c", "^*.c"));
-    cr_assert(match("readme.md", "^*.c"));
+    char name1[] = "notes.txt";
+    char pat1[]  = "*.txt";
+    char name2[] = "a9";
+    char pat2[]  = "a[0-9]";
+    char name3[] = "ab";
+    char pat3[]  = "a?";
+    char name4[] = "ab";
+    char pat4[]  = "a[!b]";
+    char name5[] = "main.c";
+    char pat5[]  = "^*.c";
+    char name6[] = "readme.md";
+    char pat6[]  = "^*.c";
+
+    cr_assert(match(name1, pat1));
+    cr_assert(match(name2, pat2));
+    cr_assert(match(name3, pat3));
+    cr_assert_not(match(name4, pat4));
+    cr_assert_not(match(name5, pat5));
+    cr_assert(match(name6, pat6));
 }
 
 Test(ut, mdup_returns_independent_copy)

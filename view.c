@@ -4,6 +4,15 @@
 #include "rec.h"
 #include "scr.h"
 
+extern int viewfd;
+extern int viewraw, viewhex, viewtabs; /* modes */
+extern long viewseek;                  /* current seek for hex/text switches */
+extern int viewhlen;                   /* number of bytes */
+extern char viewsrch[SEARCHSZ];        /* search string */
+extern char viewsbuf[SEARCHSZ];        /* search string buffer */
+extern int viewsbsz;                   /* search string size */
+extern REC *viewrec;
+
 int viewfd;
 int viewraw, viewhex, viewtabs; /* modes */
 long viewseek;                  /* current seek for hex/text switches */
@@ -13,10 +22,10 @@ char viewsbuf[SEARCHSZ];        /* search string buffer */
 int viewsbsz;                   /* search string size */
 REC *viewrec;
 
-static int textview(char *filename);
-static void viewhead(char *filename, int line, int col);
+static int textview(const char *filename);
+static void viewhead(const char *filename, int line, int col);
 
-void viewfile(int d, char *filename)
+void viewfile(int d, const char *filename)
 {
     viewfd  = d;
     viewrec = RecOpen(viewfd, 0);
@@ -40,7 +49,7 @@ void viewfile(int d, char *filename)
     RecClose(viewrec);
 }
 
-static int textview(char *filename)
+static int textview(const char *filename)
 {
     register int baseline, basecol;
     int steplr = 8 + (COLS - 1) / 16 * 8; /* step left-right */
@@ -191,7 +200,7 @@ static int textview(char *filename)
     }
 }
 
-static void viewhead(char *filename, int line, int col)
+static void viewhead(const char *filename, int line, int col)
 {
     register int i;
 

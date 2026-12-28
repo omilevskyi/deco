@@ -46,7 +46,7 @@ char *timestr(long tim)
     return (p);
 }
 
-char *getmachine()
+char *getmachine(void)
 {
     static char buf[64];
     register int f;
@@ -105,13 +105,14 @@ char *basename(char *p)
 {
     register char *s, *e;
     static char buf[32];
+    static char empty[] = "";
 
     /* convert "zzz/name" to "name" */
     for (s = p; *s; ++s)
         if (*s == '/')
             p = s + 1;
     if (!*p)
-        return ("");
+        return (empty);
 
     /* convert "name.ext" to "name" */
     for (e = s, s = p + 1; *s; ++s)
@@ -138,7 +139,7 @@ char *strtail(char *p, int delim, int maxlen)
     return (s - maxlen);
 }
 
-int strbcmp(char *s, char *b)
+int strbcmp(const char *s, const char *b)
 {
     /* compare string s with string b */
     /* return 1 if s == b or s == b+' '+x */
@@ -150,7 +151,7 @@ int strbcmp(char *s, char *b)
     return (1);
 }
 
-void outerr(char *s, ...)
+void outerr(const char *s, ...)
 {
     char buf[100];
     register char *p;
@@ -228,7 +229,7 @@ int match(char *name, char *pat)
     }
 }
 
-char *mdup(char *s)
+char *mdup(const char *s)
 {
     char *p;
 

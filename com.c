@@ -2,10 +2,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-
 #include <sys/ioctl.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include "deco.h"
 #include "dir.h"
@@ -45,7 +44,7 @@ static void wrescchar(int c);
 static void wrescback(int c);
 static int inputcmd(int plen);
 
-void drawcmd()
+void drawcmd(void)
 {
     int c;
     CURSOR cursor;
@@ -107,7 +106,7 @@ static int insname(char *name)
     return (1);
 }
 
-void namecmd()
+void namecmd(void)
 {
     register int i, savepos;
 
@@ -138,7 +137,7 @@ void inscmd(int key)
     rightcmd();
 }
 
-void delcmd()
+void delcmd(void)
 {
     register int k;
 
@@ -149,18 +148,18 @@ void delcmd()
     command[k - 1] = 0;
 }
 
-void homecmd()
+void homecmd(void)
 {
     cpos = 0;
 }
 
-void endcmd()
+void endcmd(void)
 {
     while (command[cpos])
         ++cpos;
 }
 
-void rightcmd()
+void rightcmd(void)
 {
     if (command[cpos]) {
         ++cpos;
@@ -169,13 +168,13 @@ void rightcmd()
     }
 }
 
-void leftcmd()
+void leftcmd(void)
 {
     if (--cpos < 0)
         cpos = 0;
 }
 
-void upcmd()
+void upcmd(void)
 {
     while (cpos > 0 && command[--cpos] == ' ')
         ;
@@ -187,7 +186,7 @@ void upcmd()
         ++cpos;
 }
 
-void downcmd()
+void downcmd(void)
 {
     while (command[cpos] && command[++cpos] == ' ')
         ;
@@ -199,7 +198,7 @@ void downcmd()
         --cpos;
 }
 
-void nextcmd()
+void nextcmd(void)
 {
     if (hpos <= 0) {
         hpos              = -1;
@@ -212,7 +211,7 @@ void nextcmd()
         ;
 }
 
-void prevcmd()
+void prevcmd(void)
 {
     command[cpos = 0] = 0;
     if (!history[0])
@@ -231,7 +230,7 @@ void prevcmd()
         ;
 }
 
-void histcmd() /* store command in history */
+static void histcmd(void) /* store command in history */
 {
     register int n;
 
@@ -264,7 +263,7 @@ void histcmd() /* store command in history */
     history[0] = mdup(command);
 }
 
-void jobcmd(int pid, char *cmd) /* store command in job list */
+void jobcmd(int pid, const char *cmd) /* store command in job list */
 {
     register int n;
 
@@ -284,7 +283,7 @@ void jobcmd(int pid, char *cmd) /* store command in job list */
     job[0].pid     = pid;
 }
 
-void outprompt()
+static void outprompt(void)
 {
     write(1, prompt, (unsigned)strlen(prompt));
 }
@@ -471,6 +470,7 @@ static int mycmd(int scr)
 /* ARGSUSED */
 static int mycmd2(int scr)
 {
+    (void)scr;
     /* Execute built in commands wqhich print something:
      *      set,
      *      setenv          - set global variable
@@ -538,7 +538,7 @@ static char *getpar(char *s)
     return (p); /* address of next parameter */
 }
 
-static void jobmenu()
+static void jobmenu(void)
 {
     register int ch, nh;
     int n, histwid, histrow, histcol, status = 0;
@@ -666,7 +666,7 @@ static void jobmenu()
     }
 }
 
-void histmenu()
+void histmenu(void)
 {
     register int ch, nh;
     int n, histwid, histrow, histcol, execit = 0;

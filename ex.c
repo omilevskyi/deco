@@ -93,13 +93,13 @@ static struct ex ex[EXSZ];
 static int nex = -1;
 static char *bufp;
 
-static void skip()
+static void skip(void)
 {
     while (*bufp == ' ' || *bufp == '\t')
         ++bufp;
 }
 
-static void skipln()
+static void skipln(void)
 {
     do {
         while (bufp && *bufp != '\n')
@@ -110,7 +110,7 @@ static void skipln()
     } while (*bufp == '#');
 }
 
-static char *getex()
+static char *getex(void)
 {
     char pat[PATSZ];
     char *p;
@@ -138,7 +138,7 @@ static char *getex()
     return (p);
 }
 
-static int getkey()
+static int getkey(void)
 {
     int key;
 
@@ -159,7 +159,7 @@ static int getkey()
     return (key);
 }
 
-static char *getstr()
+static char *getstr(void)
 {
     char cmd[STRSZ];
     char *p;
@@ -183,7 +183,7 @@ static char *getstr()
     return (p);
 }
 
-static char *getcmd()
+static char *getcmd(void)
 {
     if (*bufp != ' ' && *bufp != '\t')
         return (0);
@@ -191,13 +191,15 @@ static char *getcmd()
     return (getstr());
 }
 
-static void readex()
+static void readex(void)
 {
     register char *cp, *ep;
 
     for (nex = 0; (ep = getex()); ++nex) {
-        if (nex >= EXSZ - 1)
+        if (nex >= EXSZ - 1) {
+            free(ep);
             break;
+        }
         ex[nex].pat = ep;
         if ((cp = getcmd()))
             ex[nex].cmd = cp;
@@ -209,11 +211,11 @@ static void readex()
     ex[nex].pat = 0;
 }
 
-static void initex()
+static void initex(void)
 {
     register int fd, n;
     char fname[80];
-    char buf[BUFSZ];
+    static char buf[BUFSZ];
 
     /* look for ~/.deco */
     strcpy(fname, home);
@@ -249,7 +251,7 @@ static void initex()
             ex[n].cmd = ex[n + 1].cmd;
 }
 
-int expandtagged(char *cp)
+static int expandtagged(char *cp)
 {
     register int i, n;
     register char *s;
@@ -330,7 +332,7 @@ void excommand(char *cp, char *fname)
     *cp = 0;
 }
 
-static void freeudm()
+static void freeudm(void)
 {
     register int n;
 
@@ -342,7 +344,7 @@ static void freeudm()
     }
 }
 
-static void printudm()
+static void printudm(void)
 {
     register int n;
 
@@ -580,7 +582,7 @@ static char *runudm(char *scale)
     return ((char *)0);
 }
 
-void usermenu() /* user defined menu */
+void usermenu(void) /* user defined menu */
 {
     char scale[128], filename[80];
     register char *p;
@@ -596,7 +598,7 @@ void usermenu() /* user defined menu */
     }
 }
 
-static char *getlin()
+static char *getlin(void)
 {
     register char *p, *s;
 
@@ -610,13 +612,13 @@ static char *getlin()
     return (s);
 }
 
-void readinitfile()
+void readinitfile(void)
 {
     register int fd, n;
     register char *line;
     struct dir *d;
     char fname[80];
-    char buf[BUFSZ];
+    static char buf[BUFSZ];
 
     /* look for ~/.decoini */
     strcpy(fname, home);
@@ -821,7 +823,7 @@ void readinitfile()
     }
 }
 
-void writeinitfile()
+void writeinitfile(void)
 {
     register int fd;
     char fname[80];

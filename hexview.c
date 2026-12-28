@@ -16,14 +16,14 @@ extern int viewsbsz;            /* search string size */
 extern long viewseek;
 extern REC *viewrec;
 
-static void viewhhead(char *filename, int line);
+static void viewhhead(const char *filename, int line);
 static void viewhline(int line, int i);
 static void viewhpage(int line);
 static void prhline(char *p, int len);
 static int hsearch(int l, int c, int *pline, int *pcol);
 static int cvtsrch(char *from, char *to);
 
-int hexview(char *filename) /* hexadecimal viewer */
+int hexview(const char *filename) /* hexadecimal viewer */
 {
     register int baseline;
     register char *p;
@@ -140,7 +140,7 @@ int hexview(char *filename) /* hexadecimal viewer */
     }
 }
 
-static void viewhhead(char *filename, int line)
+static void viewhhead(const char *filename, int line)
 {
     register int i;
 
@@ -233,7 +233,7 @@ static int hsearch(int l, int c, int *pline, int *pcol)
                 *pcol  = (s - p) % 16;
                 return (1);
             }
-        if (n < sizeof(buf))
+        if (n < (int)sizeof(buf))
             break;
         l += SEARCHSZ / 16;
         c = 0;
@@ -246,7 +246,6 @@ static int cvtsrch(char *from, char *to)
 {
     register int c, x, count;
 
-    count = 0;
     for (count = 0; (c = *from++); *to++ = c, ++count)
         if (c == '\\' && (x = *from)) {
             ++from;

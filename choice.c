@@ -15,22 +15,22 @@
     }
 
 struct choice {
-    char *name;
+    const char *name;
     int namlen;
     int r, c;
 };
 
 static struct choice tab[3];
 static int cnum;
-static void (*attron)();
-static int (*attroff)();
+static void (*attron)(void);
+static int (*attroff)(void);
 static BOX *mbox;
 
-static void initchoice(int row, int col, char *c1, char *c2, char *c3);
+static void initchoice(int row, int col, const char *c1, const char *c2, const char *c3);
 static void drawchoice(int ch);
 static int menuchoice(void);
 
-void error(char *s, ...)
+void error(const char *s, ...)
 {
     char buf[100];
     va_list ap;
@@ -41,7 +41,7 @@ void error(char *s, ...)
     getchoice(1, " Error ", buf, 0, " Ok ", 0, 0);
 }
 
-void message(char *name, char *s, ...)
+void message(const char *name, const char *s, ...)
 {
     char buf[100];
     va_list ap;
@@ -52,14 +52,15 @@ void message(char *name, char *s, ...)
     getchoice(0, name, buf, 0, 0, 0, 0);
 }
 
-void endmesg()
+void endmesg(void)
 {
     if (mbox)
         VUngetBox(mbox);
     mbox = 0;
 }
 
-int getchoice(int bold, char *head, char *msg, char *mesg2, char *c1, char *c2, char *c3)
+int getchoice(int bold, const char *head, const char *msg, const char *mesg2, const char *c1,
+              const char *c2, const char *c3)
 {
     int len, ch;
     int isattr;
@@ -140,7 +141,7 @@ int getchoice(int bold, char *head, char *msg, char *mesg2, char *c1, char *c2, 
     }
 }
 
-static void initchoice(int row, int col, char *c1, char *c2, char *c3)
+static void initchoice(int row, int col, const char *c1, const char *c2, const char *c3)
 {
     register int i, w;
 
@@ -158,7 +159,7 @@ static void initchoice(int row, int col, char *c1, char *c2, char *c3)
     tab[2].c = tab[1].c + tab[1].namlen + 1;
 }
 
-static int menuchoice()
+static int menuchoice(void)
 {
     int ch = 0;
 
@@ -305,7 +306,7 @@ static char *editstring(int r, int c, int w, char *str, int cp)
     }
 }
 
-char *getstring(int w, char *str, char *head, char *mesg)
+char *getstring(int w, char *str, const char *head, const char *mesg)
 {
     register int r, c, h;
     int len;
@@ -341,7 +342,7 @@ char *getstring(int w, char *str, char *head, char *mesg)
     return (str);
 }
 
-char *getwstring(int w, char *str, char *head, char *mesg)
+char *getwstring(int w, char *str, const char *head, const char *mesg)
 {
     register int r, c, h;
     int len;

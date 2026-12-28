@@ -24,7 +24,8 @@ Test(env, init_copies_source_strings)
 
 Test(env, put_adds_and_replaces_variable)
 {
-    char *src[] = { "A=1", 0 };
+    char a[]    = "A=1";
+    char *src[] = { a, 0 };
 
     reset_env();
     EnvInit(src);
@@ -48,7 +49,10 @@ Test(env, put_null_value_becomes_empty_string)
 
 Test(env, delete_existing_variable_compacts_vector)
 {
-    char *src[] = { "A=1", "B=2", "C=3", 0 };
+    char a[]    = "A=1";
+    char b[]    = "B=2";
+    char c[]    = "C=3";
+    char *src[] = { a, b, c, 0 };
 
     reset_env();
     EnvInit(src);
@@ -61,7 +65,8 @@ Test(env, delete_existing_variable_compacts_vector)
 
 Test(env, delete_nonexistent_or_null_name_is_noop)
 {
-    char *src[] = { "A=1", 0 };
+    char a[]    = "A=1";
+    char *src[] = { a, 0 };
 
     reset_env();
     EnvInit(src);
@@ -73,7 +78,8 @@ Test(env, delete_nonexistent_or_null_name_is_noop)
 
 Test(env, put_null_name_is_noop)
 {
-    char *src[] = { "A=1", 0 };
+    char a[]    = "A=1";
+    char *src[] = { a, 0 };
 
     reset_env();
     EnvInit(src);

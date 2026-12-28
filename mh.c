@@ -1,136 +1,139 @@
 #include "deco.h"
 #include "dir.h"
-#include "scr.h"
 #include "menu.h"
+#include "scr.h"
 
 /* menu handler */
 
 menufunc setfull, reread, directory, setpattern, makelink, viewinfo, editinfo;
-menufunc setlang, redraw, shell, cmpdir, fullscreen, setshellname, setviewname;
-menufunc seteditname, writeinitfile, switchalign, setsort, setrevsort;
+menufunc redraw, shell, cmpdir, fullscreen, setshellname, setviewname;
+menufunc seteditname, switchalign, setsort, setrevsort;
 menufunc settypesort, switchhidden;
 
 #ifdef S_IFLNK
 menufunc makeslink;
 #endif
 
+#define SM(name, key, exec)      { name, key, exec, 0, 0, 0 }
+#define MENU(name, key, submenu) { name, key, submenu, 0, 0, 0, 0, 0, 0 }
+
 static struct submenu lmenu[] = {
     // clang-format off
-    { "Brief",                'b',  setfull },
-    { "Long",                 'l',  setfull },
-    { "Wide",                 'w',  setfull },
-    { "Full",                 'f',  setfull },
-    { "Info",                 'i',  setfull },
-    { "Status           ^L",  's',  (menufunc*)setstatus },
-    { "Align extensions",     'a',  switchalign },
-    { "",                     0,    0 },
-    { "sort by Name",         'n',  setsort },
-    { "eXtension",            'x',  setsort },
-    { "Time",                 't',  setsort },
-    { "siZe",                 'z',  setsort },
-    { "Unsorted",             'u',  setsort },
-    { "Reverse",              'r',  setrevsort },
-    { "sort by tYpe",         'y',  settypesort },
-    { "",                     0,    0 },
-    { "Re-read          ^R",  'r',  reread },
-    { "Pattern",              'p',  setpattern },
-    { 0,                      0,    0 },
+    SM("Brief",               'b', setfull),
+    SM("Long",                'l', setfull),
+    SM("Wide",                'w', setfull),
+    SM("Full",                'f', setfull),
+    SM("Info",                'i', setfull),
+    SM("Status           ^L", 's', (menufunc*)setstatus),
+    SM("Align extensions",    'a', switchalign),
+    SM("",                    0,   0),
+    SM("sort by Name",        'n', setsort),
+    SM("eXtension",           'x', setsort),
+    SM("Time",                't', setsort),
+    SM("siZe",                'z', setsort),
+    SM("Unsorted",            'u', setsort),
+    SM("Reverse",             'r', setrevsort),
+    SM("sort by tYpe",        'y', settypesort),
+    SM("",                    0,   0),
+    SM("Re-read          ^R", 'r', reread),
+    SM("Pattern",             'p', setpattern),
+    SM(0,                     0,   0),
     // clang-format on
 };
 
 static struct submenu rmenu[] = {
     // clang-format off
-    { "Brief",                'b',  setfull },
-    { "Long",                 'l',  setfull },
-    { "Wide",                 'w',  setfull },
-    { "Full",                 'f',  setfull },
-    { "Info",                 'i',  setfull },
-    { "Status           ^L",  's',  (menufunc*)setstatus },
-    { "Align extensions",     'a',  switchalign },
-    { "",                     0,    0 },
-    { "sort by Name",         'n',  setsort },
-    { "eXtension",            'x',  setsort },
-    { "Time",                 't',  setsort },
-    { "siZe",                 'z',  setsort },
-    { "Unsorted",             'u',  setsort },
-    { "Reverse",              'r',  setrevsort },
-    { "sort by tYpe",         'y',  settypesort },
-    { "",                     0,    0 },
-    { "Re-read          ^R",  'r',  reread },
-    { "Pattern",              'p',  setpattern },
-    { 0,                      0,    0 },
+    SM("Brief",               'b', setfull),
+    SM("Long",                'l', setfull),
+    SM("Wide",                'w', setfull),
+    SM("Full",                'f', setfull),
+    SM("Info",                'i', setfull),
+    SM("Status           ^L", 's', (menufunc*)setstatus),
+    SM("Align extensions",    'a', switchalign),
+    SM("",                    0,   0),
+    SM("sort by Name",        'n', setsort),
+    SM("eXtension",           'x', setsort),
+    SM("Time",                't', setsort),
+    SM("siZe",                'z', setsort),
+    SM("Unsorted",            'u', setsort),
+    SM("Reverse",             'r', setrevsort),
+    SM("sort by tYpe",        'y', settypesort),
+    SM("",                    0,   0),
+    SM("Re-read          ^R", 'r', reread),
+    SM("Pattern",             'p', setpattern),
+    SM(0,                     0,   0),
     // clang-format on
 };
 
 static struct submenu fmenu[] = {
     // clang-format off
-    { "Help             F1",  'h',  (menufunc*)genhelp },
-    { "User menu        F2",  'u',  (menufunc*)usermenu },
-    { "View             F3",  'v',  (menufunc*)view },
-    { "View Info",            'i',  viewinfo },
-    { "Edit             F4",  'e',  (menufunc*)edit },
-    { "Edit Info",            'n',  editinfo },
-    { "Copy             F5",  'c',  (menufunc*)copy },
-    { "Link",                 'l',  makelink },
+    SM("Help             F1", 'h', (menufunc*)genhelp),
+    SM("User menu        F2", 'u', (menufunc*)usermenu),
+    SM("View             F3", 'v', (menufunc*)view),
+    SM("View Info",           'i', viewinfo),
+    SM("Edit             F4", 'e', (menufunc*)edit),
+    SM("Edit Info",           'n', editinfo),
+    SM("Copy             F5", 'c', (menufunc*)copy),
+    SM("Link",                'l', makelink),
 #ifdef S_IFLNK
-    { "Symlink",              's',  makeslink },
+    SM("Symlink",             's', makeslink),
 #endif
-    { "Rename/move      F6",  'r',  (menufunc*)renmove },
-    { "Make directory   F7",  'm',  (menufunc*)makedir },
-    { "Delete           F8",  'd',  (menufunc*)delete },
-    { "",                     0,    0 },
-    { "select Group     +",   'g',  (menufunc*)tagall },
-    { "Unselect group   -",   'u',  (menufunc*)untagall },
-    { "",                     0,    0 },
-    { "Quit             F10", 'q',  (menufunc*)quit },
-    { 0,                      0,    0 },
+    SM("Rename/move      F6", 'r', (menufunc*)renmove),
+    SM("Make directory   F7", 'm', (menufunc*)makedir),
+    SM("Delete           F8", 'd', (menufunc*)delete),
+    SM("",                    0,   0),
+    SM("select Group     +",  'g', (menufunc*)tagall),
+    SM("Unselect group   -",  'u', (menufunc*)untagall),
+    SM("",                    0,   0),
+    SM("Quit             F10",'q', (menufunc*)quit),
+    SM(0,                     0,   0),
     // clang-format on
 };
 
 static struct submenu cmenu[] = {
     // clang-format off
-    { "run subShell",             's',  shell },
-    { "Compare directories",      'c',  cmpdir },
-    { "Find file            ^K",  'f',  (menufunc*)findname },
-    { "hIstory              ^B",  'i',  (menufunc*)histmenu },
-    { "",                         0,    0 },
-    { "hOme directory       ^\\", 'o',  directory },
-    { "Root directory       ^^",  'r',  directory },
-    { "reDraw screen        ^]",  'd',  redraw },
-    { "",                         0,    0 },
-    { "Menu file edit",           'm',  (menufunc*)menuedit },
-    { "eXtensions file edit",     'x',  (menufunc*)extedit },
-    { 0,                          0,    0 },
+    SM("run subShell",            's', shell),
+    SM("Compare directories",     'c', cmpdir),
+    SM("Find file            ^K", 'f', (menufunc*)findname),
+    SM("hIstory              ^B", 'i', (menufunc*)histmenu),
+    SM("",                        0,   0),
+    SM("hOme directory       ^\\",'o', directory),
+    SM("Root directory       ^^", 'r', directory),
+    SM("reDraw screen        ^]", 'd', redraw),
+    SM("",                        0,   0),
+    SM("Menu file edit",          'm', (menufunc*)menuedit),
+    SM("eXtensions file edit",    'x', (menufunc*)extedit),
+    SM(0,                         0,   0),
     // clang-format on
 };
 
 static struct submenu omenu[] = {
     // clang-format off
-    { "sWitch panels      ^I",  'w',  (menufunc*)switchpanels },
-    { "Swap panels        ^U",  's',  (menufunc*)swappanels },
-    { "Full screen        ^F",  'f',  fullscreen },
-    { "Double width       ^W",  'd',  (menufunc*)setdwid },
-    { "Command line mode  ^P",  'c',  (menufunc*)switchcmdreg },
-    { "show hiddeN files",      'n',  switchhidden },
-    { "",                       0,    0 },
-    { "Language...",            'l',  setlang },
-    { "Viewer...",              'v',  setviewname },
-    { "Editor...",              'e',  seteditname },
-    { "sHell...",               'h',  setshellname },
-    { "",                       0,    0 },
-    { "sAve setup",             'a',  writeinitfile },
-    { 0,                        0,    0 },
+    SM("sWitch panels      ^I", 'w', (menufunc*)switchpanels),
+    SM("Swap panels        ^U", 's', (menufunc*)swappanels),
+    SM("Full screen        ^F", 'f', fullscreen),
+    SM("Double width       ^W", 'd', (menufunc*)setdwid),
+    SM("Command line mode  ^P", 'c', (menufunc*)switchcmdreg),
+    SM("show hiddeN files",     'n', switchhidden),
+    SM("",                      0,   0),
+    SM("Language...",           'l', (menufunc*)setlang),
+    SM("Viewer...",             'v', setviewname),
+    SM("Editor...",             'e', seteditname),
+    SM("sHell...",              'h', setshellname),
+    SM("",                      0,   0),
+    SM("sAve setup",            'a', (menufunc*)writeinitfile),
+    SM(0,                       0,   0),
     // clang-format on
 };
 
 struct menu menu[] = {
     // clang-format off
-    { "Left",         'l',  lmenu },
-    { "Files",        'f',  fmenu },
-    { "Commands",     'c',  cmenu },
-    { "Options",      'o',  omenu },
-    { "Right",        'r',  rmenu },
-    { 0,              0,    0 },
+    MENU("Left",     'l', lmenu),
+    MENU("Files",    'f', fmenu),
+    MENU("Commands", 'c', cmenu),
+    MENU("Options",  'o', omenu),
+    MENU("Right",    'r', rmenu),
+    MENU(0,          0,   0),
     // clang-format on
 };
 

@@ -1,3 +1,6 @@
+#ifndef SCR_H
+#define SCR_H
+
 #ifndef cntrl
 #define cntrl(c) (c & 037)
 #endif
@@ -30,6 +33,7 @@ extern int LINES, COLS;
 extern WINDOW VScreen;
 
 extern int TtyUpperCase;
+extern char VCyrInputTable[];
 
 #define VMPutChar(y, x, ch)    (VMove(y, x), VPutChar(ch))
 #define VMPutString(y, x, str) (VMove(y, x), VPutString(str))
@@ -48,8 +52,8 @@ void VDelLine(int n);
 void VMove(int y, int x);
 void VClearLine(void);
 void VClear(void);
-void VPutString(char *str);
-void VPrint(char *fmt, ...);
+void VPutString(const char *str);
+void VPrint(const char *fmt, ...);
 void VSetPalette(int n, int nb, int nr, int nrb, int b, int bb, int br, int brb, int d, int db,
                  int dr, int drb);
 int VStandOut(void);
@@ -73,12 +77,12 @@ void VHorLine(int r, int c, int nc);
 void VVertLine(int c, int r, int nr);
 void VCorner(int r, int c, int n);
 void VDrawBox(int r, int c, int nr, int nc);
-void VExpandString(char *s, char *d);
+void VExpandString(const char *s, char *d);
 void _prscreen(void);
 
 struct KeyMap {
-    char *tcap;
-    char *str;
+    const char *tcap;
+    const char *str;
     short val;
 };
 
@@ -97,13 +101,15 @@ struct CapTab {
     char tdef;
     char *tc;
     int *ti;
-    char **ts;
+    const char **ts;
 };
 
 int CapInit(char *bp);
 void CapGet(struct CapTab *t);
-char *CapGoto(char *CM, int destcol, int destline);
+const char *CapGoto(const char *CM, int destcol, int destline);
 
 void TtySet(void);
 void TtyReset(void);
 void TtyFlushInput(void);
+
+#endif

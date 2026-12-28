@@ -185,6 +185,7 @@ Test(dir, exist_and_modtime_reflect_filesystem_state)
 {
     char root[64];
     char path[256];
+    char missing_path[] = "/tmp/deco-dir-does-not-exist";
     long mt;
 
     cr_assert(make_dir(root, sizeof(root)));
@@ -193,7 +194,7 @@ Test(dir, exist_and_modtime_reflect_filesystem_state)
 
     cr_assert_eq(exist(path), 'f');
     cr_assert_eq(exist(root), 'd');
-    cr_assert_eq(exist("/tmp/deco-dir-does-not-exist"), 0);
+    cr_assert_eq(exist(missing_path), 0);
 
     mt = modtime(path);
     cr_assert_gt(mt, 0);
@@ -237,6 +238,7 @@ Test(dir, findfile_updates_current_index)
 {
     struct dir d;
     struct file files[3];
+    char target[] = "beta";
 
     memset(&d, 0, sizeof(d));
     memset(files, 0, sizeof(files));
@@ -250,7 +252,7 @@ Test(dir, findfile_updates_current_index)
     d.view    = VIEW_BRIEF;
     cur       = &d;
 
-    findfile(&d, "beta");
+    findfile(&d, target);
     cr_assert_eq(d.curfile, 1);
 }
 

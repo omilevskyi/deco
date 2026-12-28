@@ -50,7 +50,7 @@ void test_reset_stubs(void)
     test_last_error[0]  = 0;
 }
 
-void error(char *s, ...)
+void error(const char *s, ...)
 {
     va_list ap;
 

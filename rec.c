@@ -6,7 +6,7 @@
  *              - initialize Rec package for file fd,
  *              for writing if mode!=0.
  *
- *      int RecSave (REC *r, char *filename)
+ *      int RecSave (REC *r, const char *filename)
  *              - and write out changes,
  *              returns 0 if ok or -1 if cannot write file.
  *
@@ -35,13 +35,14 @@
  *              - delete char from line
  */
 
+#include "rec.h"
+
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 #include "deco.h"
-#include "rec.h"
 
 #define BUFSIZ   512
 #define TEMPCELL 16 /* minimal size of temp space */
@@ -60,7 +61,8 @@ static int lenbuf;
 static char *scanbuf, *pbuf;
 static char *tfilename;
 static int eoln;
-static int MAXLEN = ((unsigned int)(int)-1 >> 1) / sizeof(struct index);
+static int MAXLEN   = ((unsigned int)(int)-1 >> 1) / sizeof(struct index);
+static char empty[] = "";
 
 static int ffcopy(int from, int to)
 {
@@ -240,7 +242,7 @@ void RecClose(REC *r)
         close(r->bakfd);
 }
 
-int RecSave(REC *r, char *filename)
+int RecSave(REC *r, const char *filename)
 {
     register int i, fd;
     register LINE *p;
@@ -305,7 +307,7 @@ static void readline(int fd, long seek, int len, LINE *rez)
     rez->len = len;
     rez->mod = 0;
     if (!len) {
-        rez->ptr = "";
+        rez->ptr = empty;
         return;
     }
     rez->ptr = malloc(rez->len);
@@ -318,7 +320,7 @@ static void readline(int fd, long seek, int len, LINE *rez)
             if (rez->len)
                 free(rez->ptr);
             rez->len = 0;
-            rez->ptr = "";
+            rez->ptr = empty;
             return;
         }
     }

@@ -6,6 +6,7 @@
 #include "scr.h"
 
 static int editmodflg;
+static char empty[] = "";
 
 extern char viewsrch[SEARCHSZ]; /* search string */
 extern int viewraw;             /* raw mode */
@@ -33,7 +34,7 @@ static int charcode(int l, int n)
     return (p->ptr[n] & 0xff);
 }
 
-static void edithead(char *filename, int line, int col, int off)
+static void edithead(const char *filename, int line, int col, int off)
 {
     register int i;
 
@@ -67,7 +68,7 @@ static int lastpos(int n)
     return (p->len);
 }
 
-void editfile(int d, char *filename, char *basename)
+void editfile(int d, const char *filename, const char *basename)
 {
     register int baseline, basecol;
     int stepud = LINES - 3; /* step up-down */
@@ -435,7 +436,7 @@ static void clearline(REC *r, int line)
     if (p->len <= 0)
         return;
     free(p->ptr);
-    p->ptr = "";
+    p->ptr = empty;
     RecPut(p, 0);
 }
 
@@ -450,7 +451,7 @@ static void joinlines(REC *r, int line)
         return;
     if (!p->len) {
         p->ptr = q->ptr;
-        q->ptr = "";
+        q->ptr = empty;
         RecPut(p, q->len);
         RecPut(q, 0);
         return;
@@ -461,7 +462,7 @@ static void joinlines(REC *r, int line)
     free(p->ptr);
     free(q->ptr);
     p->ptr = s;
-    q->ptr = "";
+    q->ptr = empty;
     RecPut(p, p->len + q->len);
     RecPut(q, 0);
 }
@@ -502,7 +503,7 @@ static void cleartoeoln(REC *r, int line, int off)
     if (off >= p->len)
         return;
     if (off <= 0) {
-        p->ptr = "";
+        p->ptr = empty;
         RecPut(p, 0);
         return;
     }

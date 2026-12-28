@@ -1,7 +1,9 @@
+#include "scr.h"
+
 typedef void(menufunc)(int k, int sk);
 
 struct submenu {
-    char *name;     /* name of submenu */
+    const char *name; /* name of submenu */
     int key;        /* return key */
     menufunc *exec; /* function to execute */
     int active;     /* is it active for now */
@@ -10,7 +12,7 @@ struct submenu {
 };
 
 struct menu {
-    char *name;              /* name of menu */
+    const char *name;        /* name of menu */
     int key;                 /* return key */
     struct submenu *submenu; /* array of submenus */
     int col;                 /* base column of submenu window */
