@@ -19,19 +19,19 @@ struct helptab {
     char row;
     char col;
     char bold;
-    char *str;
+    const char *str;
 };
 
 struct help {
-    char *name;
+    const char *name;
     struct helptab *htab;
-    char **mesg;
+    const char **mesg;
 };
 
 static void inithelp(struct help *hp);
-static void initnewhelp(char **q, char *p);
+static void initnewhelp(const char **q, char *p);
 
-static char *genmesg[] = {
+static const char *genmesg[] = {
     "The Demos Commander, Copyright (C) 1989-1997 Serge Vakulenko",
     " Cursor Arrows ",
     "Left             ^[ l",
@@ -106,7 +106,7 @@ static struct helptab gentab[] = {
     { 0, 0, 0, 0 },
 };
 
-static char *editmesg[] = {
+static const char *editmesg[] = {
     "The Demos Commander Text Editor, Copyright (C) 1990-1997 Serge Vakulenko",
     " Cursor Movement ",
     "Char Left        ^A",
@@ -151,7 +151,7 @@ static struct helptab edittab[] = {
     { 16, CS + 6, 0, 0 }, { 17, CS + 6, 0, 0 }, { 0, 0, 0, 0 },
 };
 
-static char *viewmesg[] = {
+static const char *viewmesg[] = {
     "The Demos Commander Viewer, Copyright (C) 1990-1997 Serge Vakulenko",
     " Cursor Movement ",
     "Page Left        ^A",
@@ -186,7 +186,7 @@ static struct helptab viewtab[] = {
     { 17, CS + 3, 0, 0 }, { 18, CS + 3, 0, 0 }, { 0, 0, 0, 0 },
 };
 
-static char *hviewmesg[] = {
+static const char *hviewmesg[] = {
     "The Demos Commander Hexadecimal Viewer, Copyright (C) 1990-1997 Serge Vakulenko",
     " Cursor Movement ",
     "Page Left        ^A",
@@ -229,7 +229,7 @@ static struct help help[] = {
     { 0, 0, 0 },
 };
 
-struct help *findhelp(char *name)
+static struct help *findhelp(const char *name)
 {
     register struct help *p;
 
@@ -239,12 +239,12 @@ struct help *findhelp(char *name)
     return (0);
 }
 
-void genhelp()
+void genhelp(void)
 {
     runhelp("general");
 }
 
-void runhelp(char *name)
+void runhelp(const char *name)
 {
     register int r, c, w, h;
     BOX *box;
@@ -271,6 +271,8 @@ void runhelp(char *name)
 
     for (; p->row; ++p) {
         if (p->row >= h)
+            continue;
+        if (!p->str)
             continue;
         if (p->bold) {
             VSetBold();
@@ -303,7 +305,7 @@ void runhelp(char *name)
     VFreeBox(box);
 }
 
-static int findhelpfile(char *filename, char *name, char *dir)
+static int findhelpfile(char *filename, const char *name, const char *dir)
 {
     register char *s;
 
@@ -340,7 +342,7 @@ static void inithelp(struct help *hp)
 {
     register struct helptab *p;
     register int n, fd;
-    register char **q;
+    register const char **q;
     char filename[60];
     char buf[1024];
 
@@ -364,7 +366,7 @@ static void inithelp(struct help *hp)
         p->str = *q;
 }
 
-static void initnewhelp(char **q, char *p)
+static void initnewhelp(const char **q, char *p)
 {
     for (; *q; ++q) {
         for (*q = p; *p && *p != '\n'; ++p)

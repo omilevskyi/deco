@@ -30,7 +30,7 @@ static int compare(const void *arg1, const void *arg2)
     return (ak < bk ? -1 : ak > bk ? 1 : 0);
 }
 
-static void initpw()
+static void initpw(void)
 {
     register int t, tt;
     register struct passwd *pw;
@@ -39,18 +39,18 @@ static void initpw()
     setpwent();
     for (t = 0; (pw = getpwent());) {
         mcheck(uname, struct table *, nuname, QUANT, t);
-        if (pw->pw_uid == uid) {
+        if (pw->pw_uid == (uid_t)uid) {
             if (home != root)
                 free(home);
             home = malloc(strlen(pw->pw_dir) + 1);
             strcpy(home, pw->pw_dir);
         }
         for (tt = 0; tt < t; ++tt)
-            if (uname[tt].key == pw->pw_uid)
+            if (uname[tt].key == (int)pw->pw_uid)
                 break;
         if (tt < t)
             continue; /* ignore entry with same uid */
-        uname[t].key = pw->pw_uid;
+        uname[t].key = (int)pw->pw_uid;
         strncpy(uname[t].name, pw->pw_name, NAMLEN - 1);
         uname[t].name[NAMLEN - 1] = 0;
         ++t;
@@ -63,11 +63,11 @@ static void initpw()
     for (t = 0; (gr = getgrent());) {
         mcheck(grname, struct table *, ngrname, QUANT, t);
         for (tt = 0; tt < t; ++tt)
-            if (grname[tt].key == gr->gr_gid)
+            if (grname[tt].key == (int)gr->gr_gid)
                 break;
         if (tt < t)
             continue; /* ignore entry with same gid */
-        grname[t].key = gr->gr_gid;
+        grname[t].key = (int)gr->gr_gid;
         strncpy(grname[t].name, gr->gr_name, NAMLEN - 1);
         grname[t].name[NAMLEN - 1] = 0;
         ++t;

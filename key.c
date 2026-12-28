@@ -37,7 +37,6 @@ static int keyback;
 static unsigned oldalarm;
 
 static int cyrinput;
-extern char VCyrInputTable[];
 
 /*
  *      Compare keys. Used in call to qsort.
@@ -75,24 +74,34 @@ static int compkeys(const void *arg1, const void *arg2)
 void KeyInit(struct KeyMap *map, void (*flushproc)(void))
 {
     struct CapTab tab[NKEY];
+    struct KeyMap *capkeys[NKEY] = { 0 };
+    const char *capstr[NKEY] = { 0 };
     register struct KeyMap *kp;
     register struct CapTab *t;
+    int ncap;
 
     km    = map;
     flush = flushproc;
-    for (t = tab, kp = km; kp->val && t < tab + NKEY - 1; ++kp, ++t) {
+    ncap  = 0;
+    t     = tab;
+    for (kp = km; kp->val && t < tab + NKEY - 1; ++kp) {
         if (!kp->tcap)
             continue;
         memcpy(t->tname, kp->tcap, sizeof(t->tname));
-        t->ttype = CAPSTR;
-        t->tdef  = 0;
-        t->tc    = 0;
-        t->ti    = 0;
-        t->ts    = &kp->str;
+        t->ttype        = CAPSTR;
+        t->tdef         = 0;
+        t->tc           = 0;
+        t->ti           = 0;
+        t->ts           = &capstr[ncap];
+        capkeys[ncap++] = kp;
+        ++t;
     }
     kp->val     = 0;
     t->tname[0] = 0;
     CapGet(tab);
+    for (t = tab, ncap = 0; t->tname[0]; ++t, ++ncap)
+        if (capkeys[ncap])
+            capkeys[ncap]->str = capstr[ncap];
     qsort((char *)km, (unsigned)(kp - km), sizeof(km[0]), compkeys);
 #ifdef notdef
     {
@@ -104,7 +113,7 @@ void KeyInit(struct KeyMap *map, void (*flushproc)(void))
 #endif
 }
 
-int KeyGetChar()
+int KeyGetChar(void)
 {
     char c;
 
@@ -114,8 +123,9 @@ int KeyGetChar()
     return (c & 0377);
 }
 
-static void badkey()
+static void badkey(int sig)
 {
+    (void)sig;
     alarm(oldalarm);
     longjmp(wakeup, -1);
 }
@@ -148,7 +158,7 @@ unknown:
     /* NOTREACHED */
 }
 
-int KeyGet()
+int KeyGet(void)
 {
     static struct KeyMap *kp;
     static int c, j;

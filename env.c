@@ -11,6 +11,8 @@
  *      char **EnvVector
  *              Current environment vector.
  */
+#include "env.h"
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -23,8 +25,8 @@ char **EnvVector;
 static int nenv;
 static int last;
 
-static char *nvmatch(char *s1, char *s2);
-static char *findvar(char *name, char ***ptr);
+static char *nvmatch(const char *s1, char *s2);
+static char *findvar(const char *name, char ***ptr);
 
 void EnvInit(char **env)
 {
@@ -43,15 +45,19 @@ void EnvInit(char **env)
         return;
     for (i = 0, p = env; *p; ++p, ++i) {
         mcheck(EnvVector, char **, nenv, QUANT, i);
+        if (!EnvVector)
+            return;
         EnvVector[i] = malloc(strlen(*p) + 1);
         strcpy(EnvVector[i], *p);
     }
     mcheck(EnvVector, char **, nenv, QUANT, i);
+    if (!EnvVector)
+        return;
     last            = i;
     EnvVector[last] = 0;
 }
 
-void EnvPut(char *name, char *value)
+void EnvPut(const char *name, const char *value)
 {
     register char *v;
     char **p;
@@ -64,9 +70,11 @@ void EnvPut(char *name, char *value)
     if (v)
         free(*p);
     else {
+        mcheck(EnvVector, char **, nenv, QUANT, last + 1);
+        if (!EnvVector)
+            return;
         p = EnvVector + last;
         ++last;
-        mcheck(EnvVector, char **, nenv, QUANT, last);
         EnvVector[last] = 0;
     }
     *p = malloc(strlen(name) + 1 + strlen(value) + 1);
@@ -75,7 +83,7 @@ void EnvPut(char *name, char *value)
     strcat(*p, value);
 }
 
-void EnvDelete(char *name)
+void EnvDelete(const char *name)
 {
     register char *v;
     char **p;
@@ -91,14 +99,14 @@ void EnvDelete(char *name)
     EnvVector[--last] = 0;
 }
 
-char *EnvGet(char *name)
+char *EnvGet(const char *name)
 {
     char **p;
 
     return (findvar(name, &p));
 }
 
-static char *findvar(char *name, char ***ptr)
+static char *findvar(const char *name, char ***ptr)
 {
     register char *v, **p;
 
@@ -119,7 +127,7 @@ static char *findvar(char *name, char ***ptr)
  *	if names match, return value of s2, else NULL
  *	used for environment searching: see getenv
  */
-static char *nvmatch(char *s1, char *s2)
+static char *nvmatch(const char *s1, char *s2)
 {
     while (*s1 == *s2++)
         if (*s1++ == '=')

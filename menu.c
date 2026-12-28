@@ -1,8 +1,9 @@
+#include "menu.h"
+
 #include <string.h>
 
 #include "deco.h"
 #include "scr.h"
-#include "menu.h"
 
 static void drawhead(int nm);
 static void clrmenu(struct menu *m);
@@ -10,7 +11,7 @@ static void drawmenu(struct menu *m);
 static void upmenu(struct menu *m);
 static int hotkey(int c, struct menu *m);
 
-static void initmenu()
+static void initmenu(void)
 {
     register struct menu *m;
     register struct submenu *sm;
@@ -33,7 +34,7 @@ static void initmenu()
     }
 }
 
-static void getboxes()
+static void getboxes(void)
 {
     register struct menu *m;
 
@@ -44,7 +45,7 @@ static void getboxes()
     }
 }
 
-int getmenu()
+int getmenu(void)
 {
     if (!menu[0].len)
         initmenu();

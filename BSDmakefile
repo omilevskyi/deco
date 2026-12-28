@@ -34,9 +34,10 @@ MAN=		${PROG}.1
 MAN+=		${PROG}-ru.1
 COMPRESS_CMD=	gzip --to-stdout --no-name --best
 
-LLVM_DEFAULT?=	21
+LLVM_DEFAULT?=	23
 CLANG_FORMAT?=	clang-format${LLVM_DEFAULT}
 SCAN_BUILD?=	scan-build${LLVM_DEFAULT}
+CLANG_TIDY?=	clang-tidy${LLVM_DEFAULT}
 CPPCHECK?=	cppcheck
 
 LOCALBASE?=	/usr/local
@@ -96,10 +97,11 @@ CFLAGS+=	-g
 .endif
 
 NO_WCAST_ALIGN=	yes
-WARNS?=		2
+WARNS?=		6
 
 CLEANFILES+=	.depend .depend.*.o ${PROG}.proj.cppcheck ${PROG}.debug ${PROG}.full
 CLEANFILES+=	${TEST_SRCS:R} ${TEST_SRCS:R:S/$/.o/} ${TEST_DIR}/test_${PROG}
+CLEANFILES+=	cmake_install.cmake
 CLEANDIRS+=	.ccls-cache ${PROG}-cppcheck-build-dir build
 
 .MAIN: all
@@ -108,16 +110,19 @@ install: .PHONY
 	${INSTALL} -s ${PROG} ${DESTDIR}${PREFIX}/bin
 
 test: .PHONY ${TEST_DIR}/test_${PROG}
+	./${.ALLSRC}
 
-${TEST_DIR}/test_${PROG}: .PHONY
-	${CC} ${TEST_CFLAGS} -o ${.TARGET} ${TEST_SRCS} ${TEST_HELPER} ${TEST_MOD_SRCS} ${TEST_LDFLAGS}
-	./${.TARGET}
+${TEST_DIR}/test_${PROG}: ${HDRS} ${SRCS} ${TEST_SRCS} ${TEST_HELPER} ${TEST_MOD_SRCS}
+	${CC} ${TEST_CFLAGS} ${TEST_LDFLAGS} -o ${.TARGET} ${TEST_SRCS} ${TEST_HELPER} ${TEST_MOD_SRCS}
 
 fmt: .PHONY
 	${CLANG_FORMAT} --verbose -i ${SRCS} ${TEST_SRCS}
 
-analyze: .PHONY
+scan-build: .PHONY
 	${SCAN_BUILD} --use-cc=clang --status-bugs make
+
+clang-tidy: .PHONY
+	${CLANG_TIDY} -p build -checks='clang-analyzer-*,bugprone-*,cert-*,misc-*' main.c
 
 cppcheck: .PHONY
 	${CPPCHECK} --enable=all --inconclusive --check-level=exhaustive --force --error-exitcode=1 \

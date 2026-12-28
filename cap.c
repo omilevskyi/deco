@@ -37,10 +37,17 @@
         return;            \
     }
 
-static char *tname; /* terminal name */
-static char *tbuf;  /* terminal entry buffer */
+static const char *tname; /* terminal name */
+static char *tbuf;        /* terminal entry buffer */
 
-static void sysvgoto(char *outp, char *cp, int p1, int p2);
+struct CapPool {
+    struct CapPool *next;
+    char data[];
+};
+
+static struct CapPool *cap_pool;
+
+static void sysvgoto(char *outp, const char *cp, int p1, int p2);
 
 /*
  * Get an entry for terminal name in buffer bp,
@@ -61,7 +68,9 @@ int CapInit(char *bp)
 
 void CapGet(struct CapTab *t)
 {
-    char *area, *begarea, *bp, *val;
+    char *area, *begarea, *val;
+    struct CapPool *pool;
+    size_t poolsz;
     struct CapTab *p;
 
     if (!tbuf)
@@ -86,15 +95,18 @@ void CapGet(struct CapTab *t)
             }
             break;
         }
-    bp = malloc(area - begarea);
-    if (!bp) {
+    poolsz = (size_t)(area - begarea);
+    pool   = malloc(sizeof(*pool) + poolsz);
+    if (!pool) {
         free(begarea);
         return;
     }
-    memcpy(bp, begarea, area - begarea);
+    memcpy(pool->data, begarea, poolsz);
     for (p = t; p->tname[0]; ++p)
         if (p->ttype == CAPSTR && *(p->ts) >= begarea && *(p->ts) < area)
-            *(p->ts) += bp - begarea;
+            *(p->ts) += pool->data - begarea;
+    pool->next = cap_pool;
+    cap_pool   = pool;
     free(begarea);
 #ifdef DEBUG
     for (p = t; p->tname[0]; ++p) {
@@ -141,9 +153,10 @@ void CapGet(struct CapTab *t)
  *
  * all other characters are ``self-inserting''.
  */
-char *CapGoto(char *CM, int destcol, int destline)
+const char *CapGoto(const char *CM, int destcol, int destline)
 {
-    register char *cp, *dp;
+    register const char *cp;
+    register char *dp;
     register int c, which, oncol;
     static char result[MAXRETURNSIZE];
 
@@ -236,7 +249,7 @@ char *CapGoto(char *CM, int destcol, int destline)
     return (result);
 }
 
-static char *branchto(register char *cp, int to)
+static const char *branchto(register const char *cp, int to)
 {
     register int c, level;
 
@@ -288,23 +301,30 @@ static char *branchto(register char *cp, int to)
  *
  * all other characters are ``self-inserting''.  %% gets % output.
  */
-static void sysvgoto(register char *outp, register char *cp, int p1, int p2)
+static void sysvgoto(register char *outp, register const char *cp, int p1, int p2)
 {
     register int c, op;
     int vars[26], stack[10], top, sign;
 
 #define PUSH(i) (stack[++top] = (i))
 #define POP()   (stack[top--])
+#define NEED(n)           \
+    do {                  \
+        if (top < (n))    \
+            TPARMERR("stack underflow"); \
+    } while (0)
 
     if (!cp)
         TPARMERR("null arg");
     top = 0;
+    stack[0] = 0;
+    memset(vars, 0, sizeof(vars));
     while ((c = *cp++)) {
         if (c != '%') {
             *outp++ = c;
             continue;
         }
-        op = stack[top];
+        op = top >= 0 ? stack[top] : 0;
         if (*cp == '0')
             ++cp;
         switch (c = *cp++) {
@@ -330,10 +350,12 @@ static void sysvgoto(register char *outp, register char *cp, int p1, int p2)
             *outp++ = op / 10 | '0';
         one:
             *outp++ = op % 10 | '0';
+            NEED(1);
             (void)POP();
             continue;
         case 'c':
             *outp++ = op;
+            NEED(1);
             (void)POP();
             break;
         case '%':
@@ -349,7 +371,7 @@ static void sysvgoto(register char *outp, register char *cp, int p1, int p2)
             p2++;
             break;
         case 'p': /* %pi: push the ith parameter */
-            switch (c = *cp++) {
+            switch (*cp++) {
             case '1':
                 PUSH(p1);
                 break;
@@ -361,6 +383,7 @@ static void sysvgoto(register char *outp, register char *cp, int p1, int p2)
             }
             break;
         case 'P': /* %Pi: pop from stack into variable i (a-z) */
+            NEED(1);
             vars[*cp++ - 'a'] = POP();
             break;
         case 'g': /* %gi: push variable i (a-z) */
@@ -388,65 +411,82 @@ static void sysvgoto(register char *outp, register char *cp, int p1, int p2)
             break;
         /* binary operators */
         case '+':
+            NEED(2);
             c  = POP();
             op = POP();
             PUSH(op + c);
             break;
         case '-':
+            NEED(2);
             c  = POP();
             op = POP();
             PUSH(op - c);
             break;
         case '*':
+            NEED(2);
             c  = POP();
             op = POP();
             PUSH(op * c);
             break;
         case '/':
+            NEED(2);
             c  = POP();
             op = POP();
+            if (!c)
+                TPARMERR("division by zero");
             PUSH(op / c);
             break;
         case 'm':
+            NEED(2);
             c  = POP();
             op = POP();
+            if (!c)
+                TPARMERR("division by zero");
             PUSH(op % c);
             break;
         case '&':
+            NEED(2);
             c  = POP();
             op = POP();
             PUSH(op & c);
             break;
         case '|':
+            NEED(2);
             c  = POP();
             op = POP();
             PUSH(op | c);
             break;
         case '^':
+            NEED(2);
             c  = POP();
             op = POP();
             PUSH(op ^ c);
             break;
         case '=':
+            NEED(2);
             c  = POP();
             op = POP();
-            PUSH(op = c);
+            PUSH(op == c);
             break;
         case '>':
+            NEED(2);
             c  = POP();
             op = POP();
             PUSH(op > c);
             break;
         case '<':
+            NEED(2);
             c  = POP();
             op = POP();
             PUSH(op < c);
             break;
         /* Unary operators. */
         case '!':
+            NEED(1);
             stack[top] = !stack[top];
             break;
         case '~':
+            NEED(1);
             stack[top] = ~stack[top];
             break;
         /* Sorry, no unary minus, because minus is binary. */
@@ -458,6 +498,7 @@ static void sysvgoto(register char *outp, register char *cp, int p1, int p2)
         case '?': /* IF - just a marker */
             break;
         case 't': /* THEN - branch if false */
+            NEED(1);
             if (!POP())
                 cp = branchto(cp, 'e');
             break;

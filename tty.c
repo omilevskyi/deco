@@ -10,10 +10,9 @@
  *      TtyFlushInput ()
  *              - flush input queue.
  */
+#include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
-
-#include <sys/ioctl.h>
 
 #include "scr.h"
 
@@ -60,7 +59,7 @@ int TtyUpperCase = 0;
 #define GET(addr) tcgetattr(CHANNEL, addr)
 #define SET(addr) tcsetattr(CHANNEL, TCSADRAIN, addr)
 
-void TtySet()
+void TtySet(void)
 {
     if (GET(&oldtio) < 0)
         return;
@@ -99,7 +98,7 @@ void TtySet()
 #endif
 }
 
-void TtyReset()
+void TtyReset(void)
 {
     SET(&oldtio);
 
@@ -108,7 +107,7 @@ void TtyReset()
 #endif
 }
 
-void TtyFlushInput()
+void TtyFlushInput(void)
 {
 #ifdef TCFLSH
     ioctl(CHANNEL, TCFLSH, 0);

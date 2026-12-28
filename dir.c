@@ -1,15 +1,15 @@
+#include "dir.h"
+
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
 
-#include <sys/stat.h>
-#include <sys/types.h>
-
 #include "deco.h"
-#include "dir.h"
 
 #define QUANT 128
 
@@ -120,6 +120,11 @@ static void chdirup(char *name)
 {
     register char *s, *p;
 
+    if (!name || !*name) {
+        error("Cannot chdir to %s", name ? name : "(null)");
+        return;
+    }
+
     for (;;) {
         if (chdir(name) < 0)
             error("Cannot chdir to %s", name);
@@ -149,7 +154,7 @@ static void chdirup(char *name)
  *      char *dirname   - name of directory.
  *                      If 0 then use d->cwd.
  */
-int setdir(struct dir *d, char *dirname)
+int setdir(struct dir *d, const char *dirname)
 {
     DIR *f;
     struct dirent *recp;
@@ -217,7 +222,7 @@ int setdir(struct dir *d, char *dirname)
 #endif
         /* skip .. in root directory */
         if (recp->d_name[0] == '.' && recp->d_name[1] == '.' && recp->d_name[2] == 0 &&
-            st.st_ino == d->ino && st.st_dev == d->dev)
+            st.st_ino == d->ino && (short)st.st_dev == d->dev)
             continue;
 
         /* skip all hidden files except parent dir entry */
@@ -282,7 +287,7 @@ int setdir(struct dir *d, char *dirname)
     return (1);
 }
 
-char *filesize(struct file *f)
+const char *filesize(struct file *f)
 {
     static char buf[9];
 
@@ -538,7 +543,8 @@ again:
         return (0);
     ungetc(n, fd);
 
-    fgets(info, maxlen, fd);
+    if (!fgets(info, maxlen, fd))
+        return (0);
     if (ISDIGIT(info[0]) && ISDIGIT(info[1]) && ISDIGIT(info[2]) && ISDIGIT(info[3]) &&
         ISDIGIT(info[4]) && ISDIGIT(info[5])) {
         char *q = info;
@@ -567,7 +573,8 @@ again:
         if (n != ' ' && n != '\t') {
             char buf[9];
 
-            ungetc(n, fd);
+            if (ungetc(n, fd) < 0)
+                break;
             if (n != 'R' || !fgets(buf, 9, fd) || strncmp(buf, "Russian:", 8) != 0)
                 break;
             info   = rinfo;
@@ -580,11 +587,13 @@ again:
         while (n == ' ' || n == '\t');
         if (n < 0)
             break;
-        ungetc(n, fd);
+        if (ungetc(n, fd) < 0)
+            break;
         *p++ = ' ';
         --maxlen;
 
-        fgets(p, maxlen, fd);
+        if (!fgets(p, maxlen, fd))
+            break;
     }
     return (1);
 }

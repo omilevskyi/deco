@@ -7,6 +7,7 @@ config.log
 config.status
 deco
 deco*.1.gz
+test_deco
 
 BSDmakefile.local
 CMakeCache.txt

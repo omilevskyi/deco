@@ -116,6 +116,8 @@
  */
 /* #define DEBUG */
 
+#include "scr.h"
+
 #include <fcntl.h>
 #include <setjmp.h>
 #include <signal.h>
@@ -123,13 +125,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-
 #include <sys/ioctl.h>
+#include <unistd.h>
 
 #include "deco.h"
 #include "env.h"
-#include "scr.h"
 
 #define STANDOUT 0400
 #define BOLD     01000
@@ -141,9 +141,9 @@
 #define qputch(c) (outptr >= outbuf + OUTBUFSZ ? VFlush(), *outptr++ = (c) : (*outptr++ = (c)))
 
 WINDOW VScreen;
-int BlackWhite = 0;
-int ColorMode  = 1;
-int GraphMode  = 1;
+static int BlackWhite = 0;
+static int ColorMode  = 1;
+static int GraphMode  = 1;
 extern int TtyUpperCase;
 
 static WINDOW curscr;
@@ -155,20 +155,26 @@ static short ctab[16], btab[16];
 static char *colorbuf, *colorp;
 static char outbuf[OUTBUFSZ], *outptr = outbuf;
 
-static char *BS, *BR, *DS, *DR, *NS, *NR;
-static char *GS, *GE, *G1, *G2, *GT, *AC, *AS, *AE;
-static char *CS, *SF, *SR, *EA;
+static const char *BS, *BR, *DS, *DR, *NS, *NR;
+static const char *GS, *GE, *G1, *G2, *GT, *AC, *AS, *AE;
+static const char *CS, *SF, *SR, *EA;
 
-static char *KS, *KE;
+static const char *KS, *KE;
 
-static char *CL, *CM, *SE, *SO, *TE, *TI, *VE, *VS, *AL, *DL, *IS, *IF, *FS, *MD, *MH, *ME, *MR,
-    *CF, *CB, *AF, *AB, *Sf, *Sb, *MF, *MB, *OP;
+static const char *CL, *CM, *SE, *SO, *TE, *TI, *VE, *VS, *AL, *DL, *IS, *IF, *FS, *MD, *MH, *ME,
+    *MR, *CF, *CB, *AF, *AB, *Sf, *Sb, *MF, *MB, *OP;
 
 static int NF, NB;
 static char MS, C2;
 
 static char Cy;
-static char *Cs, *Ce, *Ct;
+static const char *Cs, *Ce, *Ct;
+static char mf_default[]       = "042615378CAE9DBF";
+static char mb_default[]       = "04261537";
+static char cf_linux_default[] = "\33[%p1%{8}%/%d;3%p1%{8}%m%d;4%p2%dm";
+static char so_default[]       = "\33[7m";
+static char se_default[]       = "\33[m";
+static char mf_hex_default[]   = "0123456789ABCDEF";
 
 char VCyrInputTable['~' - ' ' + 1];
 static char VCyrOutputTable[64];
@@ -177,7 +183,7 @@ static int cyroutput;
 /*int LINES;*/ /* number of lines on screen */
 /*int COLS;*/  /* number of columns */
 
-struct CapTab outtab[] = {
+static struct CapTab outtab[] = {
     // clang-format off
     { "ms", CAPFLG, 0, &MS, 0, 0, },
     { "C2", CAPFLG, 0, &C2, 0, 0, },
@@ -233,7 +239,7 @@ struct CapTab outtab[] = {
     // clang-format on
 };
 
-static char *skipdelay(char *);
+static const char *skipdelay(const char *);
 
 static char linedraw[11] = {
     // clang-format off
@@ -253,7 +259,7 @@ static char linedraw[11] = {
 
 static void putch(int c);
 static void cyr(int on);
-static void tputs(char *cp);
+static void tputs(const char *cp);
 static void pokechr(int y, int x, int c);
 static void setattr(int c);
 static void initgraph(void);
@@ -268,9 +274,9 @@ static void makerch(int y);
 static void domvcur(int y, int x);
 static void doscrool(void);
 static void sclln(int y1, int y2, int n);
-static void screrase();
+static void screrase(void);
 
-int VInit()
+int VInit(void)
 {
     register char *p;
     int i;
@@ -309,8 +315,8 @@ int VInit()
         C2 = 0;
         NF = 16;
         NB = 8;
-        MF = "042615378CAE9DBF";
-        MB = "04261537";
+        MF = mf_default;
+        MB = mb_default;
     } else if (!NF) {
         p = EnvGet("TERM");
         if (p && *p) {
@@ -320,15 +326,15 @@ int VInit()
                 C2 = 1;
                 NF = 16;
                 NB = 8;
-                MF = "042615378CAE9DBF";
-                MB = "04261537";
-                CF = "\33[%p1%{8}%/%d;3%p1%{8}%m%d;4%p2%dm";
+                MF = mf_default;
+                MB = mb_default;
+                CF = cf_linux_default;
             }
         }
     }
     if (!SO && !SE) {
-        SO = "\33[7m";
-        SE = "\33[m";
+        SO = so_default;
+        SE = se_default;
     }
 
     scrool = AL && DL;
@@ -372,7 +378,7 @@ int VInit()
     return (1);
 }
 
-void VOpen()
+void VOpen(void)
 {
     TtySet();
     if (IS)
@@ -387,7 +393,7 @@ void VOpen()
         tputs(EA);
 }
 
-void VReopen()
+void VReopen(void)
 {
     TtySet();
     if (VS)
@@ -398,7 +404,7 @@ void VReopen()
         tputs(ME);
 }
 
-void VClose()
+void VClose(void)
 {
     if (curscr.y)
         setattr(0);
@@ -418,7 +424,7 @@ void VClose()
     TtyReset();
 }
 
-void VRestore()
+void VRestore(void)
 {
     if (Cy)
         cyr(0);
@@ -500,7 +506,7 @@ static int makenew(WINDOW *win)
     return (1);
 }
 
-void VRedraw()
+void VRedraw(void)
 {
     register short wy;
     register int y, x;
@@ -543,7 +549,7 @@ void VSyncLine(int wy)
     }
 }
 
-void VSync()
+void VSync(void)
 {
     register short wy;
 
@@ -604,7 +610,7 @@ static void makech(int y)
     }
 }
 
-static void doscrool()
+static void doscrool(void)
 {
     register int line, n, topline, botline;
     int mustreset = 0;
@@ -831,7 +837,7 @@ void VMove(int y, int x)
         VScreen.cury = y;
 }
 
-void VClearLine()
+void VClearLine(void)
 {
     register short *sp, *end;
     register int y, x;
@@ -858,13 +864,13 @@ void VClearLine()
     }
 }
 
-void VClear()
+void VClear(void)
 {
     screrase();
     VScreen.clear = 1;
 }
 
-static void screrase()
+static void screrase(void)
 {
     register int y;
     register short *sp, *end, *maxx;
@@ -892,7 +898,7 @@ static void screrase()
     VScreen.curx = VScreen.cury = 0;
 }
 
-void VPutString(char *str)
+void VPutString(const char *str)
 {
     while (*str)
         VPutChar(*str++);
@@ -928,7 +934,7 @@ static char *makecolor(int c, int b)
     return (p);
 }
 
-static void initcolor()
+static void initcolor(void)
 {
     register int i;
 
@@ -939,9 +945,9 @@ static void initcolor()
     if (NB > 16)
         NB = 16;
     if (!MF)
-        MF = "0123456789ABCDEF";
+        MF = mf_hex_default;
     if (!MB)
-        MB = "0123456789ABCDEF";
+        MB = mf_hex_default;
     for (i = 0; i < 16; ++i)
         ctab[i] = btab[i] = -1;
     for (i = 0; i < 16 && i < NF; ++i)
@@ -992,7 +998,7 @@ void VSetPalette(int n, int nb, int nr, int nrb, int b, int bb, int br, int brb,
     DR = makecolor(ctab[dr], btab[drb]); /* REVERSE DIM - bright yellow on brown */
 }
 
-static void initbold()
+static void initbold(void)
 {
     if (ME)
         NS = skipdelay(ME);
@@ -1006,18 +1012,20 @@ static void initbold()
         SO = skipdelay(MR);
 }
 
-static void initgraph()
+static void initgraph(void)
 {
     register int i;
-    register char *g = 0;
+    register const char *g = 0;
+    char gt[2];
 
     if (G1)
         g = G1;
     else if (G2)
         g = G2;
-    else if (GT) {
-        GT[1] = GT[0];
-        g     = GT + 1;
+    else if (GT && GT[0]) {
+        gt[0] = GT[0];
+        gt[1] = 0;
+        g     = gt;
     }
     if (g)
         for (i = 0; i < 11 && *g; ++i, ++g)
@@ -1146,7 +1154,7 @@ static void setattr(int c)
     curscr.flgs = c;
 }
 
-int VStandOut()
+int VStandOut(void)
 {
     if (!SO && !NR)
         return (0);
@@ -1154,24 +1162,24 @@ int VStandOut()
     return (1);
 }
 
-void VStandEnd()
+void VStandEnd(void)
 {
     VScreen.flgs &= ~STANDOUT;
 }
 
-void VSetNormal()
+void VSetNormal(void)
 {
     prevattr = VScreen.flgs;
     VScreen.flgs &= ~(BOLD | DIM);
 }
 
-void VSetPrev()
+void VSetPrev(void)
 {
     VScreen.flgs &= ~(BOLD | DIM);
     VScreen.flgs |= prevattr & (BOLD | DIM);
 }
 
-int VSetDim()
+int VSetDim(void)
 {
     prevattr = VScreen.flgs & (BOLD | DIM);
     VScreen.flgs &= ~(BOLD | DIM);
@@ -1183,7 +1191,7 @@ int VSetDim()
     return (1);
 }
 
-int VSetBold()
+int VSetBold(void)
 {
     prevattr = VScreen.flgs & (BOLD | DIM);
     VScreen.flgs &= ~(BOLD | DIM);
@@ -1256,7 +1264,7 @@ static void pokechr(int y, int x, int c)
     VScreen.y[y][x] = c;
 }
 
-static char *skipdelay(char *cp)
+static const char *skipdelay(const char *cp)
 {
     while (*cp >= '0' && *cp <= '9')
         ++cp;
@@ -1270,7 +1278,7 @@ static char *skipdelay(char *cp)
     return (cp);
 }
 
-static void tputs(char *cp)
+static void tputs(const char *cp)
 {
     register int c;
 
@@ -1317,19 +1325,19 @@ static void putch(int c)
     qputch(c);
 }
 
-void VFlush()
+void VFlush(void)
 {
     if (outptr > outbuf)
         write(1, outbuf, (unsigned)(outptr - outbuf));
     outptr = outbuf;
 }
 
-void VBeep()
+void VBeep(void)
 {
     beepflag = 1;
 }
 
-CURSOR VGetCursor()
+CURSOR VGetCursor(void)
 {
     return ((CURSOR)((long)VScreen.cury << 16 | VScreen.curx));
 }
@@ -1481,7 +1489,7 @@ void VDrawBox(int r, int c, int nr, int nc)
     ADDSTR(reverse ? (b) : (c)) \
     bright = (a);
 
-void VExpandString(char *s, char *d)
+void VExpandString(const char *s, char *d)
 {
     /* expand string s to d substituting \1, \2, \3, \16, \17 */
     register int c;
@@ -1514,7 +1522,7 @@ void VExpandString(char *s, char *d)
     *d = 0;
 }
 
-void VPrint(char *fmt, ...)
+void VPrint(const char *fmt, ...)
 {
     char buf[512];
     va_list ap;
@@ -1526,7 +1534,7 @@ void VPrint(char *fmt, ...)
 }
 
 #ifdef notdef
-static void tstp()
+static void tstp(void)
 {
     tputs(CapGoto(CM, 0, LINES - 1));
     VRestore();

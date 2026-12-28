@@ -1,7 +1,7 @@
 #define _POSIX_C_SOURCE 1L
 #define _XOPEN_SOURCE   500
 #if HAVE_EXECVPE
-#define __BSD_VISIBLE   1
+#define __BSD_VISIBLE 1
 #endif
 
 #include <errno.h>
@@ -10,10 +10,9 @@
 #include <signal.h>
 #include <stdarg.h>
 #include <stdlib.h>
-#include <unistd.h>
-
 #include <sys/ioctl.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include "deco.h"
 #include "env.h"
@@ -23,7 +22,8 @@
 static char **arg;
 static int arglen, argp;
 
-static int run(char *name, char **ap, int (*exe)(), int silent);
+static int run(const char *name, char **ap, int (*exe)(const char *, char *const *, char *const *),
+               int silent);
 
 void runset(char *dest)
 {
@@ -39,7 +39,7 @@ void runarg(char *name)
     arg[argp++] = name;
 }
 
-int rundone(char *name, char *a0, char *a1, char *a2)
+int rundone(const char *name, char *a0, char *a1, char *a2)
 {
     register char **p, **q, *a;
     int ret;
@@ -60,12 +60,13 @@ int rundone(char *name, char *a0, char *a1, char *a2)
     return (ret);
 }
 
-void runcancel()
+void runcancel(void)
 {
     free(arg);
 }
 
-static char *execat(char *s1, char *s2, char *si)
+#if !HAVE_EXECVPE
+static const char *execat(const char *s1, const char *s2, char *si)
 {
     register char *s;
 
@@ -80,14 +81,14 @@ static char *execat(char *s1, char *s2, char *si)
     return (*s1 ? ++s1 : 0);
 }
 
-#if !HAVE_EXECVPE
-static int execvpe(char *name, char **argv, char **envstr)
+static int execvpe(const char *name, char *const *argv, char *const *envstr)
 {
-    static char *pathstr;
+    static const char *pathstr;
+    static char shell_name[] = "sh";
     char fname[128];
     char *newargs[256];
     int i;
-    register char *cp;
+    register const char *cp;
     register unsigned etxtbsy = 1;
     register int eacces       = 0;
 
@@ -109,7 +110,7 @@ static int execvpe(char *name, char **argv, char **envstr)
         (void)execve(fname, argv, envstr);
         switch (errno) {
         case ENOEXEC:
-            newargs[0] = "sh";
+            newargs[0] = shell_name;
             newargs[1] = fname;
             for (i = 1; (newargs[i + 1] = argv[i]); ++i) {
                 if (i >= 254) {
@@ -143,7 +144,7 @@ static int execvpe(char *name, char **argv, char **envstr)
  */
 #define RUNL_MAXARG 10
 
-int runl(int silent, char *name, ...)
+int runl(int silent, const char *name, ...)
 {
     char *args[RUNL_MAXARG];
     int num_args = 0;
@@ -169,20 +170,21 @@ int runl(int silent, char *name, ...)
     return err;
 }
 
-int runv(int silent, char *name, char **a0)
+int runv(int silent, const char *name, char **a0)
 {
     return (run(name, a0, execvpe, silent));
 }
 
 void sigchild(int sig)
 {
+    (void)sig;
     int status = 0;
 
     signal(SIGCHLD, sigchild);
     waitpid(-1, &status, WNOHANG | WUNTRACED);
 }
 
-void sigign()
+void sigign(void)
 {
     signal(SIGTERM, SIG_IGN);
     signal(SIGQUIT, SIG_IGN);
@@ -194,7 +196,7 @@ void sigign()
 #endif
 }
 
-void sigdfl()
+void sigdfl(void)
 {
     signal(SIGTERM, SIG_DFL);
     signal(SIGQUIT, SIG_DFL);
@@ -205,13 +207,11 @@ void sigdfl()
 #endif
 }
 
-static int run(char *name, char **a0, int (*exe)(char *, char **, char **), int silent)
+static int run(const char *name, char **a0, int (*exe)(const char *, char *const *, char *const *),
+               int silent)
 {
     register int t;
     int status = 0;
-    static char **arg0;
-
-    arg0 = a0;
     signal(SIGCHLD, SIG_IGN);
     t = fork();
     if (t == -1)
@@ -235,7 +235,7 @@ static int run(char *name, char **a0, int (*exe)(char *, char **, char **), int 
             tcsetpgrp(2, child_pid);
         }
         signal(SIGTTOU, SIG_DFL);
-        (*exe)(name, arg0, EnvVector);
+        (*exe)(name, a0, EnvVector);
         if (!silent)
             outerr("%s: Command not found.\n", name);
         _exit(0x7f); /* file not found */

@@ -1,10 +1,9 @@
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <unistd.h>
 
 #include "deco.h"
 #include "dir.h"
@@ -27,8 +26,8 @@ int cmdreg;        /* cursor in command line */
 int visualwin = 1; /* cursor in command line */
 int lang;
 
-gid_t gidlist[128]; /* groups list */
-int gidnum;         /* number of groups in list */
+static gid_t gidlist[128]; /* groups list */
+static int gidnum;         /* number of groups in list */
 
 struct palette dflt_palette = {
     7, 0, 7, 6, 15, 0, 15, 6, 3, 0, 0, 7,
@@ -469,11 +468,12 @@ static void docmdreg(int c)
     }
 }
 
-static void execute()
+static void execute(void)
 {
     register struct file *file = &cur->cat[cur->curfile];
     register char *name        = file->name;
-    int updir, dev = 0, ino = 0;
+    int updir, dev = 0;
+    unsigned long ino = 0;
 
     switch (file->mode & S_IFMT) {
     case S_IFDIR:
@@ -517,7 +517,7 @@ static void execute()
     }
 }
 
-static void init()
+static void init(void)
 {
     char *buf;
 
@@ -563,7 +563,7 @@ int pagelen(int view)
     }
 }
 
-static void inithome()
+static void inithome(void)
 {
     register char *s;
 
@@ -571,9 +571,9 @@ static void inithome()
         home = s;
 }
 
-static void initlang()
+static void initlang(void)
 {
-    register char *s = EnvGet("MSG");
+    register const char *s = EnvGet("MSG");
 
     if (!s)
         s = "e";
@@ -596,9 +596,9 @@ static void initlang()
     }
 }
 
-void setlang()
+void setlang(void)
 {
-    char *s, *altlang;
+    const char *s, *altlang;
 
     s = EnvGet("MSG");
     if (!s)
@@ -640,17 +640,17 @@ void setlang()
     }
 }
 
-void hidecursor()
+void hidecursor(void)
 {
     VMove(LINES - 1, COLS - 2);
 }
 
-void mvcaddstr(int r, int c, char *s)
+void mvcaddstr(int r, int c, const char *s)
 {
     VMPutString(r, c - (strlen(s) + 1) / 2, s);
 }
 
-int quote()
+int quote(void)
 {
     register int c, i;
 
@@ -677,7 +677,7 @@ int mygroup(int gid)
     int i;
 
     for (i = 0; i < gidnum; ++i)
-        if (gid == gidlist[i])
+        if ((gid_t)gid == gidlist[i])
             return 1;
     return 0;
 }
