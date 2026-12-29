@@ -29,6 +29,7 @@ static void (*flush)(void);
 
 #include <setjmp.h>
 #include <signal.h>
+#include <sys/signal.h>
 
 #define NKEY 100
 
@@ -75,7 +76,7 @@ void KeyInit(struct KeyMap *map, void (*flushproc)(void))
 {
     struct CapTab tab[NKEY];
     struct KeyMap *capkeys[NKEY] = { 0 };
-    const char *capstr[NKEY] = { 0 };
+    const char *capstr[NKEY]     = { 0 };
     register struct KeyMap *kp;
     register struct CapTab *t;
     int ncap;
@@ -87,7 +88,9 @@ void KeyInit(struct KeyMap *map, void (*flushproc)(void))
     for (kp = km; kp->val && t < tab + NKEY - 1; ++kp) {
         if (!kp->tcap)
             continue;
-        memcpy(t->tname, kp->tcap, sizeof(t->tname));
+        t->tname[0]     = kp->tcap[0];
+        t->tname[1]     = kp->tcap[1];
+        t->tname[2]     = 0;
         t->ttype        = CAPSTR;
         t->tdef         = 0;
         t->tc           = 0;

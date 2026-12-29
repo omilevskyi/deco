@@ -117,7 +117,7 @@ int hexview(const char *filename) /* hexadecimal viewer */
             case meta('G'): /* f7 - search */
                 if (!(p = getstring(SEARCHSZ - 1, viewsrch, " Search ", "Search for the string")))
                     continue;
-                strcpy(viewsrch, p);
+                strlcpy(viewsrch, p, sizeof(viewsrch));
                 viewsbsz = cvtsrch(viewsrch, viewsbuf);
                 if (sline < 0) {
                     sline = baseline;
@@ -164,7 +164,7 @@ static void viewhline(int line, int i)
     char buf[16], *p;
     int n;
 
-    lseek(viewfd, line * 16L, 0);
+    lseek(viewfd, line * 16L, 0); /* NOLINT(misc-include-cleaner) */
     n = read(viewfd, buf, sizeof(buf));
     p = buf;
     VMove(i, 0); /* move to line */

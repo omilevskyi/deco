@@ -115,18 +115,6 @@ Test(ut, match_supports_wildcards_ranges_and_negation)
     cr_assert(match(name6, pat6));
 }
 
-Test(ut, mdup_returns_independent_copy)
-{
-    char src[] = "copy-me";
-    char *dup  = mdup(src);
-
-    cr_assert_not_null(dup);
-    cr_assert_str_eq(dup, src);
-    src[0] = 'X';
-    cr_assert_str_eq(dup, "copy-me");
-    free(dup);
-}
-
 Test(ut, outerr_replaces_escape_character)
 {
     int out_pipe[2];

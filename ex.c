@@ -40,6 +40,7 @@
  */
 
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -51,9 +52,7 @@
 #define EXSZ     64
 #define BUFSZ    2048
 #define STRSZ    256
-#define EXFILE   ".deco"
 #define MENUSZ   16
-#define UMFILE   ".menu"
 #define INITFILE ".decoini"
 
 #if !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
@@ -92,6 +91,21 @@ static int nm, menuwid, menucol, menurow;
 static struct ex ex[EXSZ];
 static int nex = -1;
 static char *bufp;
+
+static int appendprefixed(char **dst, char *end, char first, char second, const char *value)
+{
+    size_t len;
+
+    len = strlen(value);
+    if ((size_t)(end - *dst) < len + 3)
+        return 0;
+    *(*dst)++ = first;
+    *(*dst)++ = second;
+    memcpy(*dst, value, len);
+    *dst += len;
+    *(*dst)++ = '\n';
+    return 1;
+}
 
 static void skip(void)
 {
@@ -133,8 +147,8 @@ static char *getex(void)
     if (*bufp == '\n')
         skipln();
     *p = 0;
-    p  = malloc(p - pat + 1);
-    strcpy(p, pat);
+
+    p = strdup(pat);
     return (p);
 }
 
@@ -178,8 +192,8 @@ static char *getstr(void)
     if (*bufp == '\n')
         skipln();
     *p = 0;
-    p  = malloc(p - cmd + 1);
-    strcpy(p, cmd);
+
+    p = strdup(cmd);
     return (p);
 }
 
@@ -214,13 +228,15 @@ static void readex(void)
 static void initex(void)
 {
     register int fd, n;
-    char fname[80];
+    char fname[NAMESZ];
     static char buf[BUFSZ];
 
     /* look for ~/.deco */
-    strcpy(fname, home);
-    strcat(fname, "/");
-    strcat(fname, EXFILE);
+
+    n = snprintf(fname, sizeof(fname), "%s/%s", home, EXFILE);
+    if (n < 0 || (size_t)n >= sizeof(fname))
+        return;
+
     fd = open(fname, 0);
     if (fd < 0) {
         /* look for /usr/local/lib/deco/profile */
@@ -392,17 +408,19 @@ static void printudm(void)
 static int openmenu(char *filename)
 {
     register int fd;
-    char fname[80];
+    char fname[NAMESZ];
 
     if (filename)
         return (open(filename, 0));
+
     /* look for ./.menu */
     fd = open(UMFILE, 0);
     if (fd < 0) {
-        /* look for ~/.menu */
-        strcpy(fname, home);
-        strcat(fname, "/");
-        strcat(fname, UMFILE);
+        int n;
+        n = snprintf(fname, sizeof(fname), "%s/%s", home, UMFILE);
+        if (n < 0 || (size_t)n >= sizeof(fname))
+            return (-1);
+
         fd = open(fname, 0);
         if (fd < 0) {
             /* look for /usr/local/lib/deco/menu */
@@ -617,13 +635,15 @@ void readinitfile(void)
     register int fd, n;
     register char *line;
     struct dir *d;
-    char fname[80];
+    char fname[NAMESZ];
     static char buf[BUFSZ];
 
     /* look for ~/.decoini */
-    strcpy(fname, home);
-    strcat(fname, "/");
-    strcat(fname, INITFILE);
+
+    n = snprintf(fname, sizeof(fname), "%s/%s", home, INITFILE);
+    if (n < 0 || (size_t)n >= sizeof(fname))
+        return;
+
     fd = open(fname, 0);
     if (fd < 0) {
         /* look for /usr/local/lib/deco/initfile */
@@ -689,7 +709,7 @@ void readinitfile(void)
                 d->status = 1;
                 break;
             case 'p': /* pattern */
-                strcpy(d->pattern, line + 2);
+                strlcpy(d->pattern, line + 2, sizeof(d->pattern));
                 break;
             case 'a': /* not align extensions */
                 d->alignext = 0;
@@ -720,7 +740,7 @@ void readinitfile(void)
                 userview = 1;
                 break;
             case 'n': /* name */
-                strcpy(viewname, line + 2);
+                strlcpy(viewname, line + 2, sizeof(viewname));
                 break;
             }
             break;
@@ -730,7 +750,7 @@ void readinitfile(void)
                 useredit = 1;
                 break;
             case 'n': /* name */
-                strcpy(editname, line + 2);
+                strlcpy(editname, line + 2, sizeof(editname));
                 break;
             case 'r': /* raw */
                 viewraw = 1;
@@ -826,13 +846,19 @@ void readinitfile(void)
 void writeinitfile(void)
 {
     register int fd;
-    char fname[80];
+    char fname[NAMESZ];
     char buf[BUFSZ];
+    char *bufend = buf + sizeof(buf);
 
     /* look for ~/.decoini */
-    strcpy(fname, home);
-    strcat(fname, "/");
-    strcat(fname, INITFILE);
+
+    int n;
+    n = snprintf(fname, sizeof(fname), "%s/%s", home, INITFILE);
+    if (n < 0 || (size_t)n >= sizeof(fname)) {
+        error("fname is too long");
+        return;
+    }
+
     fd = creat(fname, 0600);
     if (fd < 0) {
         error("Cannot create %s", fname);
@@ -916,21 +942,15 @@ void writeinitfile(void)
         *bufp++ = '\n';
         break;
     }
-    if (left.pattern[0]) {
-        *bufp++ = 'l';
-        *bufp++ = 'p';
-        strcpy(bufp, left.pattern);
-        while (*bufp++)
-            ;
-        bufp[-1] = '\n';
+    if (left.pattern[0] && !appendprefixed(&bufp, bufend, 'l', 'p', left.pattern)) {
+        close(fd);
+        error("Setup is too long");
+        return;
     }
-    if (right.pattern[0]) {
-        *bufp++ = 'r';
-        *bufp++ = 'p';
-        strcpy(bufp, right.pattern);
-        while (*bufp++)
-            ;
-        bufp[-1] = '\n';
+    if (right.pattern[0] && !appendprefixed(&bufp, bufend, 'r', 'p', right.pattern)) {
+        close(fd);
+        error("Setup is too long");
+        return;
     }
     if (usecshell)
         *bufp++ = 'c', *bufp++ = '\n';
@@ -962,21 +982,15 @@ void writeinitfile(void)
         *bufp++ = 'l', *bufp++ = 'r', *bufp++ = '\n';
     if (right.revsort)
         *bufp++ = 'r', *bufp++ = 'r', *bufp++ = '\n';
-    if (viewname[0]) {
-        *bufp++ = 'v';
-        *bufp++ = 'n';
-        strcpy(bufp, viewname);
-        while (*bufp++)
-            ;
-        bufp[-1] = '\n';
+    if (viewname[0] && !appendprefixed(&bufp, bufend, 'v', 'n', viewname)) {
+        close(fd);
+        error("Setup is too long");
+        return;
     }
-    if (editname[0]) {
-        *bufp++ = 'e';
-        *bufp++ = 'n';
-        strcpy(bufp, editname);
-        while (*bufp++)
-            ;
-        bufp[-1] = '\n';
+    if (editname[0] && !appendprefixed(&bufp, bufend, 'e', 'n', editname)) {
+        close(fd);
+        error("Setup is too long");
+        return;
     }
 
     if (palette.fg != dflt_palette.fg) {

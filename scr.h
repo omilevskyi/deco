@@ -11,6 +11,8 @@
 #define DEL (0177)
 #endif
 
+#include <sys/types.h>
+
 typedef struct {
     short cury, curx;
     short flgs;
@@ -77,7 +79,7 @@ void VHorLine(int r, int c, int nc);
 void VVertLine(int c, int r, int nr);
 void VCorner(int r, int c, int n);
 void VDrawBox(int r, int c, int nr, int nc);
-void VExpandString(const char *s, char *d);
+void VExpandString(const char *s, char *d, size_t sz);
 void _prscreen(void);
 
 struct KeyMap {

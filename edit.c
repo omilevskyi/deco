@@ -298,7 +298,7 @@ void editfile(int d, const char *filename, const char *basename)
 
                 if (!(p = getstring(SEARCHSZ - 1, viewsrch, " Search ", "Search for the string")))
                     continue;
-                strcpy(viewsrch, p);
+                strlcpy(viewsrch, p, sizeof(viewsrch));
                 if (!search(p, sline, soff + 1, &sline, &soff))
                     continue;
                 if (baseline > sline || baseline + LINES - 2 <= sline)

@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "deco.h"
 #include "dir.h"
@@ -307,6 +306,8 @@ static void drawframe(int c, int view, int stawin)
             VCorner(H + 4, 0, 7);
             VCorner(H + 4, PAGEWID - 1, 9);
             break;
+        default:
+            break;
         }
     else {
         VHorLine(H + 2, c + 1, PAGEWID - 2);
@@ -403,6 +404,8 @@ static void drawstatus(int col, struct file *f, int view)
         case VIEW_BRIEF:
             drawfull(f, 1);
             drawlong(f);
+            break;
+        default:
             break;
         }
     else
@@ -547,9 +550,10 @@ static char *filnam(const char *p, int tail)
     if (strlen(p) > 14) {
         if (tail) {
             buf[0] = '~';
-            strcpy(buf + 1, p + strlen(p) - 13);
+            strlcpy(buf + 1, p + strlen(p) - 13, sizeof(buf) - 1);
         } else {
-            strncpy(buf, p, 13);
+            strlcpy(buf, p, 13);
+            // strlcat(buf, "~", sizeof(buf));
             buf[13] = '~';
         }
         return (buf);

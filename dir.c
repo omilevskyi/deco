@@ -5,7 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -157,7 +156,7 @@ static void chdirup(char *name)
 int setdir(struct dir *d, const char *dirname)
 {
     DIR *f;
-    struct dirent *recp;
+    struct dirent *recp; /* NOLINT(misc-include-cleaner) */
     register struct file *p;
     struct dir olddir;
     struct stat st;
@@ -505,12 +504,12 @@ void setinfo(struct file *f, struct dir *d)
         if (*info) {
             if (strlen(info) > 45)
                 info[45] = 0;
-            f->info = mdup(info);
+            f->info = strdup(info);
         }
         if (*rinfo) {
             if (strlen(rinfo) > 45)
                 rinfo[45] = 0;
-            f->rinfo = mdup(rinfo);
+            f->rinfo = strdup(rinfo);
         }
         fclose(fd);
     }

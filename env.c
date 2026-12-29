@@ -13,6 +13,7 @@
  */
 #include "env.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -39,7 +40,7 @@ void EnvInit(char **env)
         free(EnvVector);
         EnvVector = 0;
         nenv      = 0;
-        last = nenv = 0;
+        last      = 0;
     }
     if (!env)
         return;
@@ -47,8 +48,9 @@ void EnvInit(char **env)
         mcheck(EnvVector, char **, nenv, QUANT, i);
         if (!EnvVector)
             return;
-        EnvVector[i] = malloc(strlen(*p) + 1);
-        strcpy(EnvVector[i], *p);
+        EnvVector[i] = strdup(*p);
+        if (!EnvVector[i])
+            return;
     }
     mcheck(EnvVector, char **, nenv, QUANT, i);
     if (!EnvVector)
@@ -77,10 +79,7 @@ void EnvPut(const char *name, const char *value)
         ++last;
         EnvVector[last] = 0;
     }
-    *p = malloc(strlen(name) + 1 + strlen(value) + 1);
-    strcpy(*p, name);
-    strcat(*p, "=");
-    strcat(*p, value);
+    asprintf(p, "%s=%s", name, value);
 }
 
 void EnvDelete(const char *name)

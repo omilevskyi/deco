@@ -4,13 +4,15 @@
 #define __BSD_VISIBLE 1
 #endif
 
+#if !HAVE_EXECVPE
 #include <errno.h>
+#endif
 #include <fcntl.h>
-#include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <sys/ioctl.h>
+#include <sys/signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -148,7 +150,7 @@ int runl(int silent, const char *name, ...)
 {
     char *args[RUNL_MAXARG];
     int num_args = 0;
-    va_list ap;
+    va_list ap; /* NOLINT(misc-include-cleaner) */
     int err;
 
     /* Collect all arguments. */

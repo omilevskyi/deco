@@ -2,8 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/param.h>
 #include <sys/stat.h>
-#include <sys/types.h>
 #include <unistd.h>
 
 #include "deco.h"
@@ -200,6 +200,8 @@ void setfull(int k, int sk)
         if (!widewin)
             setdwid();
         break;
+    default:
+        break;
     }
     while (c->topfile + PAGELEN(c) <= c->curfile)
         c->topfile += H;
@@ -224,6 +226,8 @@ void setsort(int k, int sk)
         break;
     case 'u':
         c->sort = SORTSKIP;
+        break;
+    default:
         break;
     }
     setdir(c, 0);
@@ -310,14 +314,17 @@ void seteditname(int k, int sk)
 
 void view(void)
 {
-    char buf[80];
+    char buf[NAMESZ];
     register char *name = cur->cat[cur->curfile].name;
     register int d;
+    int n;
 
     if (userview) {
-        strcpy(buf, viewname);
-        strcat(buf, " ");
-        strcat(buf, name);
+        n = snprintf(buf, sizeof(buf), "%s %s", viewname, name);
+        if (n < 0 || (size_t)n >= sizeof(buf)) {
+            error("View command is too long");
+            return;
+        }
         VRestore();
         syscmd(buf);
         VReopen();
@@ -338,15 +345,18 @@ void viewinfo(int k, int sk)
 {
     (void)k;
     (void)sk;
-    char buf[80];
+    char buf[NAMESZ];
     char name[5000];
     register int d;
 
     snprintf(name, sizeof(name), "%s/.info/%s", cur->cwd, cur->cat[cur->curfile].name);
     if (userview) {
-        strcpy(buf, viewname);
-        strcat(buf, " ");
-        strcat(buf, name);
+        int n;
+        n = snprintf(buf, sizeof(buf), "%s %s", viewname, name);
+        if (n < 0 || (size_t)n >= sizeof(buf)) {
+            error("View info command is too long");
+            return;
+        }
         VRestore();
         syscmd(buf);
         VReopen();
@@ -367,7 +377,7 @@ static void editfnam(const char *name)
 {
     register int d;
     register const char *p;
-    char buf[80];
+    char buf[NAMESZ];
     struct stat st;
 
     if (stat(name, &st) >= 0) {
@@ -384,9 +394,12 @@ static void editfnam(const char *name)
         close(d);
     }
     if (useredit) {
-        strcpy(buf, editname);
-        strcat(buf, " ");
-        strcat(buf, name);
+        int n;
+        n = snprintf(buf, sizeof(buf), "%s %s", viewname, name);
+        if (n < 0 || (size_t)n >= sizeof(buf)) {
+            error("Edit file name command is too long");
+            return;
+        }
         VRestore();
         syscmd(buf);
         VReopen();
@@ -411,13 +424,19 @@ static void editfnam(const char *name)
 void edit(void)
 {
     register char *name = cur->cat[cur->curfile].name;
-    char namebuf[50];
+    char namebuf[NAMESZ];
 
     if (strcmp(name, ".") == 0) {
         name = getstring(40, 0, " Edit ", "Enter name of file to edit");
         if (!name)
             return;
-        strcpy(namebuf, name);
+
+        size_t len;
+        len = strlcpy(namebuf, name, sizeof(namebuf));
+        if (len >= sizeof(namebuf)) {
+            error("Edit command is too long");
+            return;
+        }
         editfnam(namebuf);
         return;
     }
@@ -436,16 +455,21 @@ void editinfo(int k, int sk)
 
 void menuedit(void)
 {
-    char buf[80];
+    char buf[NAMESZ];
+    int n;
 
     switch (getchoice(0, " Menu Edit ", "Select which menu to edit:", 0, " Current menu ",
                       " Home menu ", 0)) {
     case 0:
-        editfnam(".menu");
+        editfnam(UMFILE);
         break;
     case 1:
-        strcpy(buf, home);
-        strcat(buf, "/.menu");
+        n = snprintf(buf, sizeof(buf), "%s/%s", home, UMFILE);
+        if (n < 0 || (size_t)n >= sizeof(buf)) {
+            error("Menu filename is too long");
+            return;
+        }
+
         editfnam(buf);
         break;
     }
@@ -453,10 +477,15 @@ void menuedit(void)
 
 void extedit(void)
 {
-    char buf[80];
+    char buf[NAMESZ];
+    int n;
 
-    strcpy(buf, home);
-    strcat(buf, "/.deco");
+    n = snprintf(buf, sizeof(buf), "%s/%s", home, EXFILE);
+    if (n < 0 || (size_t)n >= sizeof(buf)) {
+        error("Extension filename is too long");
+        return;
+    }
+
     editfnam(buf);
 }
 
@@ -475,7 +504,7 @@ void quit(void)
         VClear();
         VSync();
         VClose();
-        execle(ABSSHELL, SHELL, "-i", NULL, EnvVector);
+        execle(ABSSHELL, SHELL, "-i", (char *)0, EnvVector);
         exit(0);
     }
     /* else stay here */
@@ -515,7 +544,7 @@ void shell(int k, int sk)
     VClear();
     VSync();
     VRestore();
-    runl(0, ABSSHELL, SHELL, "-i", NULL);
+    runl(0, ABSSHELL, SHELL, "-i", (char *)0);
     VReopen();
     VClear();
     setdir(cur == &left ? &right : &left, 0);
@@ -610,7 +639,7 @@ void copy(void)
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, cpabsname, cpname, optforce, optpreserve, p->name, name, NULL)) {
+        if (runl(1, cpabsname, cpname, optforce, optpreserve, p->name, name, (char *)0)) {
             error("Cannot copy %s to %s", p->name, name);
             return;
         }
@@ -681,7 +710,7 @@ void makelink(int k, int sk)
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, lnabsname, lnname, optforce, p->name, name, NULL)) {
+        if (runl(1, lnabsname, lnname, optforce, p->name, name, (char *)0)) {
             error("Cannot link %s to %s", p->name, name);
             return;
         }
@@ -753,7 +782,7 @@ void makeslink(int k, int sk)
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, lnabsname, lnname, optsymlink, optforce, p->name, name, NULL)) {
+        if (runl(1, lnabsname, lnname, optsymlink, optforce, p->name, name, (char *)0)) {
             error("Cannot symlink %s to %s", p->name, name);
             return;
         }
@@ -830,7 +859,7 @@ void renmove(void)
             error("Directory %s exists", buf);
             return;
         }
-        if (runl(1, mvabsname, mvname, optforce, p->name, name, NULL)) {
+        if (runl(1, mvabsname, mvname, optforce, p->name, name, (char *)0)) {
             error("Cannot move %s to %s", p->name, name);
             return;
         }
@@ -851,7 +880,7 @@ void renmove(void)
             error("%s is a directory", buf);
             return;
         }
-        if (runl(1, mvabsname, mvname, optforce, p->name, name, NULL)) {
+        if (runl(1, mvabsname, mvname, optforce, p->name, name, (char *)0)) {
             error("Cannot move %s to %s", p->name, name);
             return;
         }
@@ -877,7 +906,7 @@ void makedir(void)
         error("Directory %s already exists", p);
         break;
     case 0:
-        if (runl(1, mkdirabsname, mkdirname, p, NULL)) {
+        if (runl(1, mkdirabsname, mkdirname, p, (char *)0)) {
             error("Cannot create directory %s", p);
             break;
         }
@@ -913,7 +942,7 @@ void delete(void)
         if (getchoice(0, " Delete ", "Do you wish to delete directory", p->name, " Delete ",
                       " Cancel ", 0))
             return;
-        if (runl(1, rmdirabsname, rmdirname, p->name, NULL)) {
+        if (runl(1, rmdirabsname, rmdirname, p->name, (char *)0)) {
             error("Cannot delete directory %s", p->name);
             return;
         }
@@ -1088,9 +1117,9 @@ void syscmd(const char *s)
 
     if (metas(s)) {
         if (usecshell)
-            runl(0, cshabsname, cshname, "-f", "-c", s, NULL);
+            runl(0, cshabsname, cshname, "-f", "-c", s, (char *)0);
         else
-            runl(0, shabsname, shname, "-c", s, NULL);
+            runl(0, shabsname, shname, "-c", s, (char *)0);
         return;
     }
     status = doexec(s);
@@ -1158,8 +1187,11 @@ int doexec(const char *str)
         ++str;
     if (!*str)
         return (-1); /* no command */
-    cmd = malloc(strlen(str) + 1);
-    strcpy(cmd, str);
+    cmd = strdup(str);
+    if (!cmd) {
+        error("strdup() failed");
+        return (-1);
+    }
     p = argv;
     for (t = cmd; *t;) {
         if (p >= argv + MAXARGV) {

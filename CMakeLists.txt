@@ -58,6 +58,7 @@ if(BUILD_TESTING)
         tests/test_ut.c
         tests/test_rec.c
         tests/test_dir.c
+        tests/test_ex_writeinit.c
         env.c
         ut.c
         rec.c

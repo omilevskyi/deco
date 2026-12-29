@@ -1,8 +1,10 @@
 #include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
 #include "deco.h"
+#include "dir.h"
 #include "env.h"
 #include "scr.h"
 
@@ -305,37 +307,46 @@ void runhelp(const char *name)
     VFreeBox(box);
 }
 
-static int findhelpfile(char *filename, const char *name, const char *dir)
+static int findhelpfile(char *filename, size_t filename_size, const char *name, const char *dir)
 {
-    register char *s;
+    char lang_prefix;
+    int n;
 
-    s = filename; /* build dir/name */
-    strcpy(s, dir);
-    s += strlen(s);
     switch (lang) {
-    case ENG:
-        *s++ = 'e';
-        *s++ = '.';
-        break;
-    case RUS:
-        *s++ = 'r';
-        *s++ = '.';
-        break;
-    case UKR:
-        *s++ = 'u';
-        *s++ = '.';
-        break;
     case DEU:
-        *s++ = 'd';
-        *s++ = '.';
+        lang_prefix = 'd';
         break;
     case FRA:
-        *s++ = 'f';
-        *s++ = '.';
+        lang_prefix = 'f';
+        break;
+    case RUS:
+        lang_prefix = 'r';
+        break;
+    case UKR:
+        lang_prefix = 'u';
+        break;
+    default:
+        lang_prefix = 'e';
         break;
     }
-    strcpy(s, name);
+
+    n = snprintf(filename, filename_size, "%s%c.%s", dir, lang_prefix, name);
+    if (n < 0 || (size_t)n >= filename_size) {
+        if (filename_size)
+            filename[0] = 0;
+        return (0);
+    }
     return (!access(filename, 4)); /* can I read it ? */
+}
+
+// Workaround for scan-build warning:
+// Potential leak of memory pointed to by 'helptext' [unix.Malloc]
+#if defined(__clang__) && __has_attribute(ownership_holds)
+static void keephelpcache(char *p) __attribute__((ownership_holds(malloc, 1)));
+#endif
+static void keephelpcache(char *p)
+{
+    (void)p;
 }
 
 static void inithelp(struct help *hp)
@@ -343,21 +354,34 @@ static void inithelp(struct help *hp)
     register struct helptab *p;
     register int n, fd;
     register const char **q;
-    char filename[60];
+    char filename[NAMESZ];
     char buf[1024];
+    int is_help_accessible;
 
+    filename[0]        = 0;
+    is_help_accessible = findhelpfile(filename, sizeof(filename), hp->name, LCLHELPDIR);
 #ifdef HELPDIR
-    if (!findhelpfile(filename, hp->name, LCLHELPDIR))
-        findhelpfile(filename, hp->name, HELPDIR);
-#else
-    findhelpfile(filename, hp->name, LCLHELPDIR);
+    if (!is_help_accessible)
+        is_help_accessible = findhelpfile(filename, sizeof(filename), hp->name, HELPDIR);
 #endif
+    if (!is_help_accessible)
+        return;
     fd = open(filename, 0);
     if (fd >= 0) {
         n = read(fd, buf, sizeof(buf) - 1);
         if (n > 0) {
             buf[n] = 0;
-            initnewhelp(hp->mesg, mdup(buf));
+            char *helptext;
+            helptext = strdup(buf);
+            if (helptext) {
+                /*
+                 * scan-build false positive: initnewhelp() transfers pointers
+                 * into static help tables and keeps this buffer for process
+                 * lifetime as a one-time help cache.
+                 */
+                initnewhelp(hp->mesg, helptext);
+                keephelpcache(helptext);
+            }
         }
         close(fd);
     }
