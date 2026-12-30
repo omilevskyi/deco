@@ -76,8 +76,8 @@ LDFLAGS+=	-Wl,--build-id=none
 LDFLAGS+=	-Wl,--as-needed
 LDFLAGS+=	-Wl,--sort-common
 
-MK_RELRO=	no
-MK_PIE=		no
+MK_RELRO?=	yes
+MK_PIE?=	yes
 #NO_SHARED=	yes
 
 CFLAGS+=	-DHAVE_EXECVPE=1
@@ -86,9 +86,6 @@ CFLAGS+=	-DULLDUMFILE='"/usr/local/share/deco/menu"'
 CFLAGS+=	-DULLDEXFILE='"/usr/local/share/deco/profile"'
 CFLAGS+=	-DLCLHELPDIR='"/usr/local/share/deco/help/"'
 
-#CFLAGS+=	-I${LOCALBASE}/include
-
-#LDFLAGS+=	-L${LOCALBASE}/lib
 LDFLAGS+=	-lncurses
 
 TEST_DIR?=	tests
@@ -153,14 +150,6 @@ compile_commands.json: ${HDRS} ${SRCS}
 	( bear --output ${.TARGET} -- ${MAKE} clean all )
 
 clang-tidy: .PHONY compile_commands.json
-#	${CLANG_TIDY} -p build -checks='clang-analyzer-*,bugprone-*,cert-*,misc-*' main.c
-#	${CLANG_TIDY} -p build \
-#		-checks='*' \
-#		-checks='clang-analyzer-*,bugprone-*,cert-*,misc-*,performance-*,portability-*' \
-#		--header-filter='.*' \
-#		--system-headers \
-#		--warnings-as-errors='*' \
-#		${SRCS}
 .for _f in ${SRCS}
 	${CLANG_TIDY} \
 		-p ${.CURDIR} \
