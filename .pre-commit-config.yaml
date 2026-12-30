@@ -22,19 +22,19 @@ repos:
           - --fix=lf
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
-    rev: 0.40.0
+    rev: 5cd68003238a7d47422b94d96a5fa492667cc92c # frozen: 0.40.0
     hooks:
       - id: check-github-actions
       - id: check-github-workflows
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.33.1
+    rev: a8821fe59d8acea05adef9c37bbe982230518200 # frozen: v1.34.0
     hooks:
       - id: zizmor
         args: ["--config=.zizmor.yml", "--no-progress"]
 
   - repo: https://github.com/homebysix/pre-commit-macadmin
-    rev: v1.25.1
+    rev: f185830bd74d90dab3d6d82dad5acb86b9e5329f # frozen: v1.25.1
     hooks:
       - id: check-git-config-email
         args: ["--domains", "aerlingus.com"]
